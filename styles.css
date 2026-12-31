@@ -1183,8 +1183,8 @@ body.lose-pulse {
   }
 
   .stage {
-    height: clamp(310px, 43vh, 430px);
-    min-height: 310px;
+    height: clamp(260px, 38vh, 360px);
+    min-height: 260px;
   }
 
   .stage-caption {
@@ -1252,33 +1252,222 @@ body.lose-pulse {
 }
 
 @media (max-width: 560px) {
+  .hud {
+    padding: 10px 12px;
+    gap: 8px 10px;
+  }
+
+  .brand {
+    min-width: 0;
+    gap: 9px;
+  }
+
+  .brand-mark {
+    width: 36px;
+    height: 36px;
+    font-size: 15px;
+  }
+
   .brand-copy strong {
-    font-size: 18px;
+    font-size: 17px;
+  }
+
+  .brand-kicker {
+    font-size: 8px;
+  }
+
+  .hud-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+  }
+
+  .hud-stat {
+    min-width: 0;
+  }
+
+  .hud-stat span {
+    font-size: 7px;
+  }
+
+  .hud-stat strong {
+    font-size: 16px;
   }
 
   .status-pill {
     display: none;
   }
 
-  .stage-caption-right {
+  .stage {
+    height: clamp(220px, 38vh, 300px);
+    min-height: 220px;
+  }
+
+  .stage-caption,
+  .stage-caption-right,
+  .stage-foot {
     display: none;
   }
 
+  .result-overlay {
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    max-width: none;
+    padding: 7px 12px 7px 7px;
+    gap: 9px;
+  }
+
+  .result-number {
+    width: 42px;
+    height: 42px;
+    flex-basis: 42px;
+    font-size: 20px;
+  }
+
+  .result-outcome {
+    font-size: 8px;
+  }
+
+  .result-outcome b {
+    font-size: 15px;
+  }
+
+  .console {
+    padding: 16px 10px 24px;
+  }
+
+  .console-head {
+    margin-bottom: 10px;
+    gap: 4px;
+  }
+
   .console-head h1 {
-    font-size: 32px;
+    font-size: 29px;
+  }
+
+  .console-hint {
+    font-size: 11px;
+  }
+
+  .console-grid {
+    gap: 12px;
+  }
+
+  .table-wrap {
+    overflow: visible;
+    padding: 0;
+  }
+
+  .scroll-cue,
+  .scroll-fade {
+    display: none;
   }
 
   .board {
-    min-width: 800px;
-    padding: 14px;
+    min-width: 0;
+    width: 100%;
+    grid-template-columns: 36px minmax(0, 1fr) 32px;
+    gap: 2px;
+    padding: 8px;
+    border-radius: 12px;
+  }
+
+  .board::after {
+    inset: 4px;
+    border-radius: 8px;
   }
 
   .numbers-grid {
-    grid-template-rows: repeat(3, 54px);
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-template-rows: repeat(3, 44px);
+    gap: 2px;
   }
 
   .column-bets {
-    grid-template-rows: repeat(3, 54px);
+    grid-template-rows: repeat(3, 44px);
+    gap: 2px;
+  }
+
+  .zeros {
+    gap: 2px;
+  }
+
+  .outside-row,
+  .dozens-row {
+    gap: 2px;
+  }
+
+  .bet-cell {
+    padding: 0;
+    border-radius: 4px;
+  }
+
+  .number-cell {
+    font-size: 12px;
+  }
+
+  .zero-cell .cell-label {
+    font-size: 12px;
+  }
+
+  .outside-cell {
+    min-height: 34px;
+    font-size: 8px;
+    letter-spacing: 0.04em;
+  }
+
+  .column-cell {
+    font-size: 7px;
+    letter-spacing: 0;
+  }
+
+  .dozens-row .outside-cell {
+    font-size: 8px;
+    letter-spacing: 0.02em;
+  }
+
+  .chip-stack {
+    width: 21px;
+    height: 21px;
+    bottom: -5px;
+    border-width: 1.5px;
+    font-size: 7px;
+  }
+
+  .controls {
+    padding: 12px;
+    gap: 10px;
+  }
+
+  .chip-tray {
+    gap: 6px;
+  }
+
+  .chip-button {
+    max-width: 52px;
+  }
+
+  .spin-button {
+    min-height: 54px;
+  }
+
+  .secondary-actions button,
+  .reset-button {
+    min-height: 40px;
+  }
+
+  .history-dot {
+    width: 24px;
+    height: 24px;
+    font-size: 8px;
+  }
+
+  .footer {
+    padding: 12px 16px;
+    font-size: 8px;
+    gap: 4px;
   }
 }
 

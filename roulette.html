@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#040706">
+  <title>FreeBetting | Vegas Roulette</title>
+  <meta name="description" content="A 3D American roulette wheel built for the browser. Play-money chips, a double-zero wheel, and instant spins.">
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="./assets/fonts/BodoniModa.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./assets/fonts/Manrope.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app">
+    <header class="hud">
+      <a class="brand" href="./" aria-label="FreeBetting home">
+        <span class="brand-mark" aria-hidden="true">FB</span>
+        <span class="brand-copy">
+          <span class="brand-kicker">FreeBetting</span>
+          <strong>Vegas Roulette</strong>
+        </span>
+      </a>
+
+      <div class="hud-stats" aria-label="Game totals">
+        <div class="hud-stat">
+          <span>Balance</span>
+          <strong id="bankroll">$1,000</strong>
+        </div>
+        <div class="hud-stat">
+          <span>At risk</span>
+          <strong id="totalBet">$0</strong>
+        </div>
+        <div class="hud-stat hud-stat-last">
+          <span>Last</span>
+          <strong id="lastNumber" class="last-number">-</strong>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <span class="status-pill" id="statusPill">PLACE YOUR BETS</span>
+        <button class="icon-button" id="soundButton" type="button" aria-label="Mute sound" title="Sound on">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 9.5v5h3.2l4.3 3.8V5.7L7.2 9.5H4Z"></path>
+            <path class="sound-wave" d="M15.3 8.2a5.2 5.2 0 0 1 0 7.6M17.7 5.8a8.6 8.6 0 0 1 0 12.4"></path>
+            <path class="sound-slash" d="m5 5 14 14"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main>
+      <section class="stage" aria-label="3D roulette wheel">
+        <canvas id="wheelCanvas" aria-label="Interactive 3D American roulette wheel"></canvas>
+        <div class="stage-vignette" aria-hidden="true"></div>
+        <div class="stage-caption stage-caption-left">
+          <span>American wheel</span>
+          <strong>0 &middot; 00</strong>
+        </div>
+        <div class="stage-caption stage-caption-right">
+          <span>38 pockets</span>
+          <strong>Vegas</strong>
+        </div>
+        <div class="result-overlay" id="resultOverlay" hidden aria-live="polite"></div>
+        <div class="stage-foot">Play money only. No real-money wagering.</div>
+        <div class="no-webgl-message" role="status">
+          <strong>3D wheel unavailable</strong>
+          <span>This browser could not start WebGL. The betting table still works.</span>
+        </div>
+      </section>
+
+      <section class="console" aria-label="Roulette betting table">
+        <div class="console-head">
+          <div>
+            <p class="eyebrow">The table</p>
+            <h1>American Roulette</h1>
+          </div>
+          <p class="console-hint" id="consoleHint">Pick a chip, place your bets, then spin the wheel.</p>
+        </div>
+
+        <div class="console-grid">
+          <div class="table-shell">
+            <div class="table-wrap">
+              <div class="board" id="board">
+                <div class="board-main">
+                  <div class="zeros" id="zeros" aria-label="Zero and double zero"></div>
+                  <div class="numbers-grid" id="numbersGrid" aria-label="Numbers 1 through 36"></div>
+                  <div class="column-bets" id="columnBets" aria-label="Column bets"></div>
+                </div>
+                <div class="outside-row" id="outsideRow" aria-label="Even money bets"></div>
+                <div class="dozens-row" id="dozensRow" aria-label="Dozen bets"></div>
+              </div>
+            </div>
+            <div class="scroll-fade" aria-hidden="true"></div>
+          </div>
+          <p class="scroll-cue">Swipe the table sideways to see every bet</p>
+
+          <aside class="controls" aria-label="Chip and spin controls">
+            <div class="control-block">
+              <div class="control-label">
+                <span>Choose chip</span>
+                <small id="selectedChipLabel">$25</small>
+              </div>
+              <div class="chip-tray">
+                <button class="chip-button chip-white" type="button" data-chip="1" aria-label="Select $1 chip" aria-pressed="false">
+                  <span>$1</span>
+                </button>
+                <button class="chip-button chip-red" type="button" data-chip="5" aria-label="Select $5 chip" aria-pressed="false">
+                  <span>$5</span>
+                </button>
+                <button class="chip-button chip-green" type="button" data-chip="25" aria-label="Select $25 chip" aria-pressed="false">
+                  <span>$25</span>
+                </button>
+                <button class="chip-button chip-black" type="button" data-chip="100" aria-label="Select $100 chip" aria-pressed="false">
+                  <span>$100</span>
+                </button>
+              </div>
+            </div>
+
+            <button class="spin-button" id="spinButton" type="button" disabled>
+              <span>Spin the wheel</span>
+              <span class="spin-arrow" aria-hidden="true">&rarr;</span>
+            </button>
+
+            <div class="secondary-actions">
+              <button type="button" id="undoButton" disabled>Undo</button>
+              <button type="button" id="clearButton" disabled>Clear</button>
+              <button type="button" id="rebetButton" disabled>Rebet</button>
+            </div>
+
+            <div class="history-panel">
+              <div class="history-head">
+                <span>Recent numbers</span>
+                <span class="history-count">Last 12</span>
+              </div>
+              <div class="history-strip" id="historyStrip"></div>
+            </div>
+
+            <button class="reset-button" id="resetBankroll" type="button" hidden>Top up to $1,000</button>
+            <p class="controls-note">0 and 00 are green. All outside bets lose on 0 or 00.</p>
+          </aside>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>FreeBetting</span>
+      <span>American double-zero roulette</span>
+      <span>Built for the browser</span>
+    </footer>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

@@ -1,6 +1,5 @@
 import * as THREE from './vendor/three.module.min.js';
 import { mergeGeometries } from './vendor/loaders/BufferGeometryUtils.js';
-import { createRealDealer } from './dealer-glb.js';
 import { DEFAULT_WHEEL_OMEGA, simulateThrow } from './physics.js';
 
 // The actual clockwise pocket order on an American double-zero wheel.
@@ -275,16 +274,6 @@ function makeSlopedRingGeometry(inner, outer, innerY, outerY, segments = 128) {
   return geom;
 }
 
-function easeInOutCubic(value) {
-  return value < 0.5
-    ? 4 * value * value * value
-    : 1 - ((-2 * value + 2) ** 3) / 2;
-}
-
-function easeOutCubic(value) {
-  return 1 - (1 - value) ** 3;
-}
-
 export class RouletteWheel {
   constructor(canvas, options = {}) {
     this.canvas = canvas;
@@ -294,7 +283,6 @@ export class RouletteWheel {
     this.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.pointer = { x: 0, y: 0, tx: 0, ty: 0 };
     this.throwState = null;
-    this.dealerThrowStart = null;
     this.wheelOmega = options.wheelOmega ?? DEFAULT_WHEEL_OMEGA;
     this.ballRestLocalAngle = -Math.PI / 2 + POCKET_STEP / 2;
     this.idleTime = 0;
@@ -366,26 +354,6 @@ export class RouletteWheel {
     const wheelLight = new THREE.PointLight(0xffe7bd, 28, 8, 2);
     wheelLight.position.set(0.2, 4.2, 1.4);
     scene.add(wheelLight);
-    const dealerLight = new THREE.PointLight(0xfff5e8, 3.2, 6, 2);
-    dealerLight.position.set(0.9, 1.45, -2.2);
-    scene.add(dealerLight);
-    const dealerRim = new THREE.PointLight(0xffb16b, 9, 6, 2);
-    dealerRim.position.set(1.65, 2.35, -4.6);
-    scene.add(dealerRim);
-    const dealerBackdrop = new THREE.Sprite(
-      new THREE.SpriteMaterial({
-        map: makeGlowTexture(),
-        color: 0xb86128,
-        transparent: true,
-        opacity: 0.22,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-      }),
-    );
-    dealerBackdrop.scale.set(4.6, 3.8, 1);
-    dealerBackdrop.position.set(0.9, 1.0, -4.4);
-    scene.add(dealerBackdrop);
-
     const woodTexture = makeWoodTexture();
     const feltTexture = makeFeltTexture();
 
@@ -705,12 +673,6 @@ export class RouletteWheel {
     );
     scene.add(this.ball);
 
-    this.dealer = createRealDealer();
-    scene.add(this.dealer.group);
-    this.dealer.loaded.catch((error) => {
-      console.error('Dealer model failed to load:', error);
-    });
-
     const glow = new THREE.Sprite(
       new THREE.SpriteMaterial({
         map: makeGlowTexture(),
@@ -755,8 +717,7 @@ export class RouletteWheel {
       return Promise.reject(new Error('Ball is already in play.'));
     }
     const reducedMotion = options.reducedMotion ?? this.reducedMotion;
-    const releaseDelay = reducedMotion ? 0 : 0.42;
-    this.dealerReleaseDelay = releaseDelay;
+    const releaseDelay = 0;
     const startRotation = this.wheelGroup.rotation.y;
     const trajectory = simulateThrow({
       startWheelRotation: startRotation + this.wheelOmega * releaseDelay,
@@ -768,8 +729,6 @@ export class RouletteWheel {
     });
     const result = WHEEL_NUMBERS[trajectory.finalIndex];
     const startTime = performance.now();
-    this.dealerThrowStart = startTime;
-    if (this.dealer) this.dealer.ballProp.visible = true;
     this.ball.visible = releaseDelay === 0;
     return new Promise((resolve, reject) => {
       this.throwState = {
@@ -803,7 +762,6 @@ export class RouletteWheel {
     if (!state.launched) {
       state.launched = true;
       this.ball.visible = true;
-      if (this.dealer) this.dealer.ballProp.visible = false;
       if (typeof state.onLaunch === 'function') {
         state.onLaunch(state.durationSeconds);
       }
@@ -846,48 +804,6 @@ export class RouletteWheel {
     }
   }
 
-  updateDealer(now) {
-    const dealer = this.dealer;
-    if (!dealer) return;
-    const restShoulder = 0;
-    const restOut = 1.28;
-
-    if (this.dealerThrowStart === null) {
-      dealer.setArmPose(restShoulder, restOut);
-      return;
-    }
-
-    const d = Math.max(0, (now - this.dealerThrowStart) / 1000);
-    const release = this.dealerReleaseDelay || 0;
-    let shoulderX;
-    let shoulderOut;
-
-    if (d < release) {
-      const k = easeInOutCubic(Math.min(1, d / Math.max(0.05, release)));
-      shoulderX = restShoulder + (0 - restShoulder) * k;
-      shoulderOut = restOut + (-0.55 - restOut) * k;
-    } else if (d < release + 0.30) {
-      const k = easeOutCubic((d - release) / 0.30);
-      shoulderX = 0 + (0 - 0) * k;
-      shoulderOut = -0.55 + (1.02 + 0.55) * k;
-    } else {
-      const k = easeInOutCubic(Math.min(1, (d - release - 0.30) / 0.65));
-      shoulderX = 0 + (restShoulder - 0) * k;
-      shoulderOut = 1.02 + (restOut - 1.02) * k;
-    }
-
-    dealer.setArmPose(shoulderX, shoulderOut);
-
-    if (d > release + 1.45) {
-      dealer.ballProp.visible = false;
-      this.dealerThrowStart = null;
-      dealer.setArmPose(restShoulder, restOut);
-    } else {
-      dealer.group.position.y = (dealer.baseY ?? -0.08)
-        + Math.sin(this.idleTime * 1.2) * 0.004;
-    }
-  }
-
   animate(now) {
     let delta = (now - this.lastFrameTime) / 1000;
     if (!Number.isFinite(delta) || delta <= 0) delta = 0;
@@ -908,7 +824,6 @@ export class RouletteWheel {
     }
 
     const elapsed = this.idleTime;
-    this.updateDealer(now);
 
     if (!this.reducedMotion) {
       this.pointer.x += (this.pointer.tx - this.pointer.x) * 0.035;
