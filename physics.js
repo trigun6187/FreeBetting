@@ -56,14 +56,21 @@ function pocketIndex(localAngle, step) {
   return Math.floor(shifted / step);
 }
 
+// The bowl rises from the pocket rim at r=1.5 to the outer ball track. This is
+// the visual slope in wheel.js: 0.09 units of rise over 0.34 radial units.
+function bowlSurfaceHeight(radius) {
+  return Math.max(0, (radius - 1.5) * (0.09 / 0.34));
+}
+
 export function simulateThrow(options = {}) {
   const rng = options.rng || Math.random;
   const reducedMotion = Boolean(options.reducedMotion);
   const startWheelRotation = Number(options.startWheelRotation) || 0;
   const wheelOmega = options.wheelOmega ?? DEFAULT_WHEEL_OMEGA;
   const step = TAU / POCKET_COUNT;
-  const trackRadius = options.trackRadius ?? 1.63;
+  const trackRadius = options.trackRadius ?? 1.75;
   const restRadius = options.restRadius ?? 1.16;
+  const deflectorRadius = options.deflectorRadius ?? 1.62;
   const deflectorCount = options.deflectorCount ?? 8;
   const deflectorStep = TAU / deflectorCount;
   const dt = 1 / 120;
@@ -86,7 +93,7 @@ export function simulateThrow(options = {}) {
   let omega = launchSpeed;
   let r = trackRadius;
   let vr = 0;
-  let height = 0.012;
+  let height = bowlSurfaceHeight(trackRadius);
   let vy = 0;
   let phase = 'track';
   let u = omega + wheelOmega;
@@ -118,6 +125,7 @@ export function simulateThrow(options = {}) {
         phase = 'spiral';
         vr = -0.04;
       }
+      height = bowlSurfaceHeight(r);
       theta += omega * dt;
     } else if (phase === 'spiral') {
       // Phase 2: after losing centrifugal support, the ball descends the
@@ -125,11 +133,12 @@ export function simulateThrow(options = {}) {
       omega += (-trackDrag * omega * omega - trackFriction) * dt;
       vr -= spiralAccel * dt;
       r += vr * dt;
+      height = bowlSurfaceHeight(r);
       theta += omega * dt;
-      if (r <= 1.44) {
+      if (r <= deflectorRadius - 0.12) {
         // Fallback: if a diamond was missed by a hair, the next inaccessible
         // lip still gives the ball its inward and upward scatter.
-        r = 1.56;
+        r = deflectorRadius;
         vr = -(2.15 + rng() * 0.5);
         height = Math.max(height, 0.028);
         vy = 1.12 + rng() * 0.22;
@@ -217,7 +226,8 @@ export function simulateThrow(options = {}) {
     // annular diamond band on the stator.
     if (phase === 'spiral') {
       const deflectorIndex = Math.floor(theta / deflectorStep);
-      const inDiamondBand = r <= 1.61 && r >= 1.49;
+      const inDiamondBand = r <= deflectorRadius + 0.05
+        && r >= deflectorRadius - 0.07;
       if (deflectorIndex !== lastDeflectorIndex) {
         lastDeflectorIndex = deflectorIndex;
         if (inDiamondBand) {

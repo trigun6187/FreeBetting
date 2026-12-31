@@ -16,7 +16,7 @@ const TAU = Math.PI * 2;
 const POCKET_STEP = TAU / WHEEL_NUMBERS.length;
 const POCKET_INNER = 0.88;
 const POCKET_OUTER = 1.5;
-const BALL_TRACK_RADIUS = 1.63;
+const BALL_TRACK_RADIUS = 1.75;
 const BALL_REST_RADIUS = 1.16;
 const BALL_REST_Y = 0.256;
 
@@ -257,6 +257,22 @@ function makeSectorGeometry(inner, outer, startAngle, endAngle, segments = 10) {
   return geom;
 }
 
+function makeSlopedRingGeometry(inner, outer, innerY, outerY, segments = 128) {
+  const geom = new THREE.RingGeometry(inner, outer, segments, 1);
+  geom.rotateX(-Math.PI / 2);
+  const pos = geom.attributes.position;
+  for (let i = 0; i < pos.count; i += 1) {
+    const x = pos.getX(i);
+    const z = pos.getZ(i);
+    const r = Math.hypot(x, z);
+    const k = (r - inner) / (outer - inner);
+    pos.setY(i, innerY + (outerY - innerY) * k);
+  }
+  pos.needsUpdate = true;
+  geom.computeVertexNormals();
+  return geom;
+}
+
 export class RouletteWheel {
   constructor(canvas, options = {}) {
     this.canvas = canvas;
@@ -275,7 +291,7 @@ export class RouletteWheel {
     this.scene.fog = new THREE.FogExp2(0x040706, 0.028);
 
     this.camera = new THREE.PerspectiveCamera(31, 1, 0.1, 100);
-    this.camera.position.set(0, 4.8, 5.05);
+    this.camera.position.set(0, 4.95, 6.65);
     this.camera.lookAt(0, 0.05, 0);
 
     this.renderer = new THREE.WebGLRenderer({
@@ -381,7 +397,7 @@ export class RouletteWheel {
     scene.add(feltEdge);
 
     const shadowPlane = new THREE.Mesh(
-      new THREE.PlaneGeometry(4.8, 4.8),
+      new THREE.PlaneGeometry(5.6, 5.6),
       new THREE.MeshBasicMaterial({
         map: makeShadowTexture(),
         transparent: true,
@@ -407,7 +423,7 @@ export class RouletteWheel {
     });
 
     const outerCasing = new THREE.Mesh(
-      new THREE.CylinderGeometry(1.77, 1.84, 0.38, 128, 1, false),
+      new THREE.CylinderGeometry(1.94, 2.02, 0.4, 128, 1, false),
       goldDark,
     );
     outerCasing.position.y = -0.06;
@@ -416,11 +432,11 @@ export class RouletteWheel {
     scene.add(outerCasing);
 
     const outerRim = new THREE.Mesh(
-      new THREE.TorusGeometry(1.69, 0.085, 24, 192),
+      new THREE.TorusGeometry(1.92, 0.08, 24, 192),
       gold,
     );
     outerRim.rotation.x = Math.PI / 2;
-    outerRim.position.y = 0.16;
+    outerRim.position.y = 0.235;
     outerRim.castShadow = true;
     scene.add(outerRim);
 
@@ -433,31 +449,41 @@ export class RouletteWheel {
     scene.add(upperLip);
 
     // Eight stator deflector diamonds on the lower ball track.
+    const deflectorMaterial = new THREE.MeshStandardMaterial({
+      color: 0xf4f1e5,
+      metalness: 0.72,
+      roughness: 0.24,
+      emissive: 0x4a4a40,
+      emissiveIntensity: 0.55,
+      envMapIntensity: 1.6,
+    });
     for (let i = 0; i < 8; i += 1) {
       const deflector = new THREE.Mesh(
-        new THREE.OctahedronGeometry(0.045, 0),
-        gold,
+        new THREE.OctahedronGeometry(0.064, 0),
+        deflectorMaterial,
       );
       const angle = i * (Math.PI / 4);
       deflector.position.set(
-        Math.cos(angle) * 1.56,
-        0.205,
-        Math.sin(angle) * 1.56,
+        Math.cos(angle) * 1.62,
+        0.222,
+        Math.sin(angle) * 1.62,
       );
-      deflector.scale.set(0.8, 1.35, 0.8);
+      deflector.scale.set(0.85, 1.35, 0.85);
       deflector.rotation.y = angle;
       deflector.castShadow = true;
       scene.add(deflector);
     }
 
     const trackMat = new THREE.MeshStandardMaterial({
-      color: 0x2b130b,
-      roughness: 0.32,
+      map: woodTexture,
+      color: 0x9a6438,
+      roughness: 0.42,
       metalness: 0.05,
     });
-    const track = new THREE.Mesh(new THREE.RingGeometry(1.5, 1.68, 128), trackMat);
-    track.rotation.x = -Math.PI / 2;
-    track.position.y = 0.177;
+    const track = new THREE.Mesh(
+      makeSlopedRingGeometry(1.5, 1.84, 0.176, 0.266, 192),
+      trackMat,
+    );
     track.receiveShadow = true;
     scene.add(track);
 
@@ -768,8 +794,8 @@ export class RouletteWheel {
       this.pointer.x += (this.pointer.tx - this.pointer.x) * 0.035;
       this.pointer.y += (this.pointer.ty - this.pointer.y) * 0.035;
       const camX = Math.sin(elapsed * 0.17) * 0.10 + this.pointer.x * 0.22;
-      const camY = 4.8 - this.pointer.y * 0.13 + Math.sin(elapsed * 0.22) * 0.035;
-      const camZ = 5.05 + Math.cos(elapsed * 0.13) * 0.09;
+      const camY = 4.95 - this.pointer.y * 0.13 + Math.sin(elapsed * 0.22) * 0.035;
+      const camZ = 6.65 + Math.cos(elapsed * 0.13) * 0.09;
       this.camera.position.x += (camX - this.camera.position.x) * 0.025;
       this.camera.position.y += (camY - this.camera.position.y) * 0.025;
       this.camera.position.z += (camZ - this.camera.position.z) * 0.025;
