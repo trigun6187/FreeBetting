@@ -273,6 +273,159 @@ function makeSlopedRingGeometry(inner, outer, innerY, outerY, segments = 128) {
   return geom;
 }
 
+function easeInOutCubic(value) {
+  return value < 0.5
+    ? 4 * value * value * value
+    : 1 - ((-2 * value + 2) ** 3) / 2;
+}
+
+function easeOutCubic(value) {
+  return 1 - (1 - value) ** 3;
+}
+
+function createDealer() {
+  const group = new THREE.Group();
+  const suitMat = new THREE.MeshStandardMaterial({ color: 0x4b1f24, roughness: 0.62, metalness: 0.08 });
+  const satinMat = new THREE.MeshStandardMaterial({ color: 0x171017, roughness: 0.32, metalness: 0.16 });
+  const shirtMat = new THREE.MeshStandardMaterial({ color: 0xeee8d9, roughness: 0.82 });
+  const skinMat = new THREE.MeshStandardMaterial({ color: 0xc18a64, roughness: 0.68 });
+  const handMat = new THREE.MeshStandardMaterial({ color: 0x9f6544, roughness: 0.68 });
+  const hairMat = new THREE.MeshStandardMaterial({ color: 0x2a1c13, roughness: 0.74 });
+  const darkMat = new THREE.MeshStandardMaterial({ color: 0x050506, roughness: 0.5 });
+  const lipMat = new THREE.MeshStandardMaterial({ color: 0x6b3b2d, roughness: 0.8 });
+  const ballMat = new THREE.MeshStandardMaterial({ color: 0xf5efdf, roughness: 0.16, metalness: 0.08 });
+  const goldMat = new THREE.MeshStandardMaterial({
+    color: 0xd6a24d,
+    roughness: 0.28,
+    metalness: 0.9,
+    envMapIntensity: 1.2,
+  });
+
+  function add(mesh, parent = group) {
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    parent.add(mesh);
+    return mesh;
+  }
+
+  for (const x of [-0.135, 0.135]) {
+    const leg = add(new THREE.Mesh(new THREE.CapsuleGeometry(0.105, 0.68, 6, 12), suitMat));
+    leg.position.set(x, 0.42, 0);
+  }
+
+  const torso = add(new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.34, 0.64, 28), suitMat));
+  torso.position.y = 1.01;
+  torso.scale.z = 0.78;
+
+  const shirt = add(new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.37, 0.025), shirtMat));
+  shirt.position.set(0, 1.09, 0.245);
+
+  for (const side of [-1, 1]) {
+    const lapel = add(new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.30, 0.022), satinMat));
+    lapel.position.set(side * 0.115, 1.12, 0.258);
+    lapel.rotation.z = -side * 0.28;
+  }
+
+  const wingGeo = new THREE.BoxGeometry(0.105, 0.058, 0.03);
+  for (const side of [-1, 1]) {
+    const wing = add(new THREE.Mesh(wingGeo, darkMat));
+    wing.position.set(side * 0.058, 1.29, 0.263);
+    wing.rotation.z = -side * 0.42;
+  }
+  const knot = add(new THREE.Mesh(new THREE.SphereGeometry(0.032, 16, 12), darkMat));
+  knot.position.set(0, 1.29, 0.276);
+  knot.scale.z = 0.55;
+
+  const pocketSquare = add(new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.035, 0.018), shirtMat));
+  pocketSquare.position.set(-0.205, 1.15, 0.247);
+  pocketSquare.rotation.z = 0.12;
+
+  for (const y of [0.92, 0.82]) {
+    const button = add(new THREE.Mesh(new THREE.SphereGeometry(0.018, 12, 10), goldMat));
+    button.position.set(0.015, y, 0.286);
+    button.scale.z = 0.45;
+  }
+
+  const neck = add(new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.085, 0.13, 20), skinMat));
+  neck.position.y = 1.40;
+
+  const head = add(new THREE.Mesh(new THREE.SphereGeometry(0.165, 32, 24), skinMat));
+  head.position.set(0, 1.585, 0.015);
+  head.scale.set(0.92, 1.12, 0.95);
+
+  for (const side of [-1, 1]) {
+    const ear = add(new THREE.Mesh(new THREE.SphereGeometry(0.034, 16, 12), skinMat));
+    ear.position.set(side * 0.151, 1.58, 0.005);
+    ear.scale.z = 0.55;
+
+    const eye = add(new THREE.Mesh(new THREE.SphereGeometry(0.016, 14, 10), darkMat));
+    eye.position.set(side * 0.052, 1.603, 0.151);
+
+    const brow = add(new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.009, 0.012), hairMat));
+    brow.position.set(side * 0.052, 1.64, 0.149);
+    brow.rotation.z = side * 0.08;
+  }
+
+  const nose = add(new THREE.Mesh(new THREE.SphereGeometry(0.025, 16, 12), skinMat));
+  nose.position.set(0, 1.56, 0.166);
+  nose.scale.set(0.9, 1.35, 1.15);
+
+  const mouth = add(new THREE.Mesh(new THREE.BoxGeometry(0.060, 0.008, 0.012), lipMat));
+  mouth.position.set(0, 1.515, 0.152);
+
+  const hair = add(new THREE.Mesh(
+    new THREE.SphereGeometry(0.174, 28, 18, 0, Math.PI * 2, 0, Math.PI * 0.43),
+    hairMat,
+  ));
+  hair.position.set(0, 1.605, -0.006);
+  hair.rotation.x = -0.16;
+
+  function makeArm(side) {
+    const shoulder = new THREE.Group();
+    shoulder.position.set(side * 0.365, 1.30, 0.0);
+    group.add(shoulder);
+
+    const upper = add(new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.22, 6, 12), suitMat), shoulder);
+    upper.position.y = -0.165;
+
+    const elbow = new THREE.Group();
+    elbow.position.y = -0.335;
+    shoulder.add(elbow);
+
+    const forearm = add(new THREE.Mesh(new THREE.CapsuleGeometry(0.065, 0.20, 6, 12), suitMat), elbow);
+    forearm.position.y = -0.145;
+
+    const cuff = add(new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.072, 0.045, 18), shirtMat), elbow);
+    cuff.position.y = -0.292;
+
+    const hand = add(new THREE.Mesh(new THREE.SphereGeometry(0.072, 20, 15), handMat), elbow);
+    hand.position.y = -0.35;
+    hand.scale.set(0.88, 1.16, 0.82);
+
+    return { shoulder, elbow, hand };
+  }
+
+  const leftArm = makeArm(-1);
+  const rightArm = makeArm(1);
+
+  const ballProp = new THREE.Mesh(new THREE.SphereGeometry(0.086, 24, 18), ballMat);
+  ballProp.position.set(0.02, -0.425, 0.06);
+  ballProp.castShadow = true;
+  ballProp.visible = false;
+  rightArm.elbow.add(ballProp);
+
+  leftArm.shoulder.rotation.set(-0.26, 0, -0.12);
+  leftArm.elbow.rotation.x = -0.55;
+  rightArm.shoulder.rotation.set(-0.30, 0, 0.12);
+  rightArm.elbow.rotation.x = -0.58;
+
+  group.position.set(0.95, -1.08, -3.55);
+  group.rotation.y = -0.24;
+  group.scale.setScalar(1.30);
+
+  return { group, leftArm, rightArm, ballProp, head, torso };
+}
+
 export class RouletteWheel {
   constructor(canvas, options = {}) {
     this.canvas = canvas;
@@ -282,6 +435,7 @@ export class RouletteWheel {
     this.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.pointer = { x: 0, y: 0, tx: 0, ty: 0 };
     this.throwState = null;
+    this.dealerThrowStart = null;
     this.wheelOmega = options.wheelOmega ?? DEFAULT_WHEEL_OMEGA;
     this.ballRestLocalAngle = -Math.PI / 2 + POCKET_STEP / 2;
     this.idleTime = 0;
@@ -354,6 +508,25 @@ export class RouletteWheel {
     const wheelLight = new THREE.PointLight(0xffe7bd, 28, 8, 2);
     wheelLight.position.set(0.2, 4.2, 1.4);
     scene.add(wheelLight);
+    const dealerLight = new THREE.PointLight(0xffe2ba, 12, 6, 2);
+    dealerLight.position.set(0.85, 1.8, -2.35);
+    scene.add(dealerLight);
+    const dealerRim = new THREE.PointLight(0xffb16b, 16, 6, 2);
+    dealerRim.position.set(1.6, 2.5, -4.6);
+    scene.add(dealerRim);
+    const dealerBackdrop = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: makeGlowTexture(),
+        color: 0xb86128,
+        transparent: true,
+        opacity: 0.32,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+    );
+    dealerBackdrop.scale.set(4.6, 3.8, 1);
+    dealerBackdrop.position.set(0.9, 1.0, -4.4);
+    scene.add(dealerBackdrop);
 
     const woodTexture = makeWoodTexture();
     const feltTexture = makeFeltTexture();
@@ -655,6 +828,9 @@ export class RouletteWheel {
     );
     scene.add(this.ball);
 
+    this.dealer = createDealer();
+    scene.add(this.dealer.group);
+
     const glow = new THREE.Sprite(
       new THREE.SpriteMaterial({
         map: makeGlowTexture(),
@@ -699,9 +875,11 @@ export class RouletteWheel {
       return Promise.reject(new Error('Ball is already in play.'));
     }
     const reducedMotion = options.reducedMotion ?? this.reducedMotion;
+    const releaseDelay = reducedMotion ? 0 : 0.42;
+    this.dealerReleaseDelay = releaseDelay;
     const startRotation = this.wheelGroup.rotation.y;
     const trajectory = simulateThrow({
-      startWheelRotation: startRotation,
+      startWheelRotation: startRotation + this.wheelOmega * releaseDelay,
       wheelOmega: this.wheelOmega,
       reducedMotion,
       trackRadius: BALL_TRACK_RADIUS,
@@ -709,14 +887,18 @@ export class RouletteWheel {
       rng: options.rng,
     });
     const result = WHEEL_NUMBERS[trajectory.finalIndex];
-    if (typeof options.onLaunch === 'function') {
-      options.onLaunch(trajectory.duration);
-    }
+    const startTime = performance.now();
+    this.dealerThrowStart = startTime;
+    if (this.dealer) this.dealer.ballProp.visible = true;
+    this.ball.visible = releaseDelay === 0;
     return new Promise((resolve, reject) => {
       this.throwState = {
         trajectory,
         result,
-        startTime: performance.now(),
+        startTime,
+        releaseDelay,
+        launched: false,
+        onLaunch: options.onLaunch,
         durationSeconds: trajectory.duration,
         startRotation,
         eventIndex: 0,
@@ -729,11 +911,26 @@ export class RouletteWheel {
   updateThrow(now, delta) {
     const state = this.throwState;
     if (!state) return;
-    const elapsed = (now - state.startTime) / 1000;
-    const t = Math.min(elapsed, state.durationSeconds);
-    const wheelRotation = state.startRotation + this.wheelOmega * elapsed;
+    const rawElapsed = (now - state.startTime) / 1000;
+    const releaseDelay = state.releaseDelay || 0;
+    const wheelRotation = state.startRotation + this.wheelOmega * rawElapsed;
     this.wheelGroup.rotation.y = wheelRotation;
 
+    if (rawElapsed < releaseDelay) {
+      this.ball.visible = false;
+      return;
+    }
+    if (!state.launched) {
+      state.launched = true;
+      this.ball.visible = true;
+      if (this.dealer) this.dealer.ballProp.visible = false;
+      if (typeof state.onLaunch === 'function') {
+        state.onLaunch(state.durationSeconds);
+      }
+    }
+
+    const elapsed = rawElapsed - releaseDelay;
+    const t = Math.min(elapsed, state.durationSeconds);
     const sample = state.trajectory.sampleAt(t);
     if (sample) {
       while (
@@ -769,6 +966,58 @@ export class RouletteWheel {
     }
   }
 
+  updateDealer(now) {
+    const dealer = this.dealer;
+    if (!dealer) return;
+    const restShoulder = -0.30;
+    const restElbow = -0.58;
+    const restOut = 0.12;
+
+    if (this.dealerThrowStart === null) {
+      dealer.rightArm.shoulder.rotation.x = restShoulder;
+      dealer.rightArm.shoulder.rotation.z = restOut;
+      dealer.rightArm.elbow.rotation.x = restElbow;
+      return;
+    }
+
+    const d = Math.max(0, (now - this.dealerThrowStart) / 1000);
+    const release = this.dealerReleaseDelay || 0;
+    let shoulderX;
+    let shoulderOut;
+    let elbowX;
+
+    if (d < release) {
+      const k = easeInOutCubic(Math.min(1, d / Math.max(0.05, release)));
+      shoulderX = restShoulder + (-0.42 - restShoulder) * k;
+      shoulderOut = restOut + (2.55 - restOut) * k;
+      elbowX = restElbow + (-1.50 - restElbow) * k;
+    } else if (d < release + 0.30) {
+      const k = easeOutCubic((d - release) / 0.30);
+      shoulderX = -0.42 + (-1.00 + 0.42) * k;
+      shoulderOut = 2.55 + (-0.75 - 2.55) * k;
+      elbowX = -1.50 + (-0.10 + 1.50) * k;
+    } else {
+      const k = easeInOutCubic(Math.min(1, (d - release - 0.30) / 0.65));
+      shoulderX = -1.00 + (restShoulder + 1.00) * k;
+      shoulderOut = -0.75 + (restOut + 0.75) * k;
+      elbowX = -0.10 + (restElbow + 0.10) * k;
+    }
+
+    dealer.rightArm.shoulder.rotation.x = shoulderX;
+    dealer.rightArm.shoulder.rotation.z = shoulderOut;
+    dealer.rightArm.elbow.rotation.x = elbowX;
+
+    if (d > release + 1.45) {
+      dealer.ballProp.visible = false;
+      this.dealerThrowStart = null;
+      dealer.rightArm.shoulder.rotation.x = restShoulder;
+      dealer.rightArm.shoulder.rotation.z = restOut;
+      dealer.rightArm.elbow.rotation.x = restElbow;
+    } else {
+      dealer.group.position.y = -1.08 + Math.sin(this.idleTime * 1.2) * 0.004;
+    }
+  }
+
   animate(now) {
     let delta = (now - this.lastFrameTime) / 1000;
     if (!Number.isFinite(delta) || delta <= 0) delta = 0;
@@ -789,6 +1038,7 @@ export class RouletteWheel {
     }
 
     const elapsed = this.idleTime;
+    this.updateDealer(now);
 
     if (!this.reducedMotion) {
       this.pointer.x += (this.pointer.tx - this.pointer.x) * 0.035;

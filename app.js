@@ -523,6 +523,9 @@ function init() {
     el.stage.classList.add('no-webgl');
     el.hint.textContent = '3D wheel unavailable in this browser. Bets still work.';
   }
+  if (wheel && new URLSearchParams(location.search).has('debug')) {
+    window.__rouletteWheel = wheel;
+  }
 
   el.sound.classList.toggle('muted', !state.sound);
   el.sound.setAttribute('aria-label', state.sound ? 'Mute sound' : 'Enable sound');

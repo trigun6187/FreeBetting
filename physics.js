@@ -76,6 +76,10 @@ export function simulateThrow(options = {}) {
   const deflectorRadius = options.deflectorRadius ?? 1.62;
   const deflectorCount = options.deflectorCount ?? 8;
   const deflectorStep = TAU / deflectorCount;
+  const deflectorKick = options.deflectorKick ?? 2.15;
+  const deflectorKickJitter = options.deflectorKickJitter ?? 0.5;
+  const deflectorLift = options.deflectorLift ?? 1.32;
+  const deflectorLiftJitter = options.deflectorLiftJitter ?? 0.28;
   const dt = 1 / 120;
 
   // A dealer releases from roughly the same point on the table each spin. The
@@ -142,9 +146,9 @@ export function simulateThrow(options = {}) {
         // Fallback: if a diamond was missed by a hair, the next inaccessible
         // lip still gives the ball its inward and upward scatter.
         r = deflectorRadius;
-        vr = -(2.15 + rng() * 0.5);
+        vr = -(deflectorKick + rng() * deflectorKickJitter);
         height = Math.max(height, 0.028);
-        vy = 1.12 + rng() * 0.22;
+        vy = deflectorLift + rng() * deflectorLiftJitter;
         events.push({ t, intensity: 0.95, kind: 'deflector' });
         phase = 'drop';
       }
@@ -235,11 +239,11 @@ export function simulateThrow(options = {}) {
         lastDeflectorIndex = deflectorIndex;
         if (inDiamondBand) {
           events.push({ t, intensity: 0.98, kind: 'deflector' });
-          vr = -(2.15 + rng() * 0.5);
+          vr = -(deflectorKick + rng() * deflectorKickJitter);
           omega = Math.max(0.75, omega * (0.55 + rng() * 0.35) + (rng() - 0.5) * 0.5);
           u = omega + wheelOmega;
           height = Math.max(height, 0.028);
-          vy = 1.12 + rng() * 0.22;
+          vy = deflectorLift + rng() * deflectorLiftJitter;
           phase = 'drop';
         }
       }
