@@ -1,4 +1,5 @@
 import * as THREE from './vendor/three.module.min.js';
+import { DEFAULT_WHEEL_OMEGA, simulateThrow } from './physics.js';
 
 // The actual clockwise pocket order on an American double-zero wheel.
 export const WHEEL_NUMBERS = [
@@ -22,19 +23,6 @@ const BALL_REST_Y = 0.256;
 export function colorForNumber(value) {
   if (String(value) === '0' || String(value) === '00') return 'green';
   return RED_NUMBERS.has(Number(value)) ? 'red' : 'black';
-}
-
-function easeOutCubic(t) {
-  return 1 - Math.pow(1 - t, 3);
-}
-
-function easeOutQuart(t) {
-  return 1 - Math.pow(1 - t, 4);
-}
-
-function smoothstep(t) {
-  const x = Math.min(1, Math.max(0, t));
-  return x * x * (3 - 2 * x);
 }
 
 function canvasTexture(canvas, repeatX = 1, repeatY = 1) {
@@ -277,8 +265,9 @@ export class RouletteWheel {
     this.onDone = options.onDone || (() => {});
     this.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.pointer = { x: 0, y: 0, tx: 0, ty: 0 };
-    this.spinState = null;
-    this.lastTickSequence = null;
+    this.throwState = null;
+    this.wheelOmega = options.wheelOmega ?? DEFAULT_WHEEL_OMEGA;
+    this.ballRestLocalAngle = -Math.PI / 2 + POCKET_STEP / 2;
     this.idleTime = 0;
 
     this.scene = new THREE.Scene();
@@ -308,6 +297,7 @@ export class RouletteWheel {
     this.resize();
 
     this.clock = new THREE.Clock();
+    this.lastFrameTime = performance.now();
     this.animate = this.animate.bind(this);
     this.renderer.setAnimationLoop(this.animate);
   }
@@ -660,92 +650,108 @@ export class RouletteWheel {
     this.camera.updateProjectionMatrix();
   }
 
-  spinTo(number, options = {}) {
-    if (this.spinState) {
-      return Promise.reject(new Error('Wheel is already spinning.'));
+  throwBall(options = {}) {
+    if (this.throwState) {
+      return Promise.reject(new Error('Ball is already in play.'));
     }
-    const targetIndex = WHEEL_NUMBERS.indexOf(String(number));
-    if (targetIndex < 0) {
-      return Promise.reject(new Error(`Unknown roulette number: ${number}`));
-    }
-    const duration = options.duration ?? (this.reducedMotion ? 2800 : 8600);
+    const reducedMotion = options.reducedMotion ?? this.reducedMotion;
     const startRotation = this.wheelGroup.rotation.y;
-    const spinTurns = this.reducedMotion ? 1.2 : 3.4 + Math.random() * 1.4;
-    const finalRotation = startRotation + TAU * spinTurns + (Math.random() * 0.7 - 0.35);
-    const localPocketAngle = -Math.PI / 2 + targetIndex * POCKET_STEP + POCKET_STEP / 2;
-    const finalBallAngle = localPocketAngle - finalRotation;
-    const ballStartAngle = finalBallAngle + TAU * (this.reducedMotion ? 3 : 10.5) + 0.8;
-
+    const trajectory = simulateThrow({
+      startWheelRotation: startRotation,
+      wheelOmega: this.wheelOmega,
+      reducedMotion,
+      trackRadius: BALL_TRACK_RADIUS,
+      restRadius: BALL_REST_RADIUS,
+      rng: options.rng,
+    });
+    const result = WHEEL_NUMBERS[trajectory.finalIndex];
+    if (typeof options.onLaunch === 'function') {
+      options.onLaunch(trajectory.duration);
+    }
     return new Promise((resolve, reject) => {
-      this.spinState = {
-        target: String(number),
+      this.throwState = {
+        trajectory,
+        result,
         startTime: performance.now(),
-        duration,
+        durationSeconds: trajectory.duration,
         startRotation,
-        finalRotation,
-        finalBallAngle,
-        ballStartAngle,
+        eventIndex: 0,
+        hop: 0,
         resolve,
         reject,
       };
-      this.lastTickSequence = null;
     });
   }
 
-  updateSpin(now) {
-    const spin = this.spinState;
-    if (!spin) return;
-    const elapsed = now - spin.startTime;
-    const t = Math.min(1, elapsed / spin.duration);
+  updateThrow(now, delta) {
+    const state = this.throwState;
+    if (!state) return;
+    const elapsed = (now - state.startTime) / 1000;
+    const t = Math.min(elapsed, state.durationSeconds);
+    const wheelRotation = state.startRotation + this.wheelOmega * elapsed;
+    this.wheelGroup.rotation.y = wheelRotation;
 
-    const wheelT = Math.min(1, t / 0.87);
-    this.wheelGroup.rotation.y = spin.startRotation
-      + (spin.finalRotation - spin.startRotation) * easeOutCubic(wheelT);
-
-    const ballT = easeOutQuart(t);
-    const ballAngle = spin.ballStartAngle + (spin.finalBallAngle - spin.ballStartAngle) * ballT;
-
-    let radius;
-    if (t < 0.58) {
-      radius = BALL_TRACK_RADIUS - 0.04 * (t / 0.58);
-    } else if (t < 0.9) {
-      const k = smoothstep((t - 0.58) / 0.32);
-      radius = (BALL_TRACK_RADIUS - 0.04) - ((BALL_TRACK_RADIUS - 0.04) - BALL_REST_RADIUS) * k;
-    } else {
-      radius = BALL_REST_RADIUS;
-    }
-
-    let y = BALL_REST_Y + 0.015 * (1 - smoothstep((t - 0.58) / 0.32));
-    if (t > 0.88) {
-      const bounceT = (t - 0.88) / 0.12;
-      const bounce = Math.abs(Math.sin(bounceT * Math.PI * 2)) * Math.exp(-bounceT * 5);
-      y = BALL_REST_Y + bounce * 0.045;
-    }
-
-    this.ball.position.set(Math.cos(ballAngle) * radius, y, Math.sin(ballAngle) * radius);
-    this.ball.rotation.x = ballAngle * 2.4;
-    this.ball.rotation.z = ballAngle * 1.6;
-
-    if (t > 0.66) {
-      const sequence = Math.floor(ballAngle / POCKET_STEP);
-      if (sequence !== this.lastTickSequence) {
-        this.lastTickSequence = sequence;
-        this.onTick(1 - t);
+    const sample = state.trajectory.sampleAt(t);
+    if (sample) {
+      state.hop *= Math.exp(-15 * delta);
+      while (
+        state.eventIndex < state.trajectory.events.length
+        && state.trajectory.events[state.eventIndex].t <= t
+      ) {
+        const event = state.trajectory.events[state.eventIndex];
+        if (event.kind === 'fret') {
+          state.hop = Math.max(state.hop, 0.65 + event.intensity * 0.35);
+        }
+        this.onTick(event.intensity);
+        state.eventIndex += 1;
       }
+      const onOuterTrack = sample.r > BALL_TRACK_RADIUS - 0.015;
+      const y = BALL_REST_Y + (onOuterTrack ? 0.012 : 0) + state.hop * 0.045;
+      this.ball.position.set(
+        Math.cos(sample.theta) * sample.r,
+        y,
+        Math.sin(sample.theta) * sample.r,
+      );
+      this.ball.rotation.x = sample.theta * 2.4;
+      this.ball.rotation.z = sample.theta * 1.6;
     }
 
-    if (t >= 1) {
-      const { target, resolve } = spin;
-      this.spinState = null;
-      this.onDone(target);
-      resolve(target);
+    if (elapsed >= state.durationSeconds) {
+      this.ballRestLocalAngle = -Math.PI / 2
+        + state.trajectory.finalIndex * POCKET_STEP
+        + POCKET_STEP / 2;
+      const worldAngle = this.ballRestLocalAngle - wheelRotation;
+      this.ball.position.set(
+        Math.cos(worldAngle) * BALL_REST_RADIUS,
+        BALL_REST_Y,
+        Math.sin(worldAngle) * BALL_REST_RADIUS,
+      );
+      this.throwState = null;
+      this.onDone(state.result);
+      state.resolve(state.result);
     }
   }
 
   animate(now) {
-    const elapsed = this.clock.getElapsedTime();
-    this.idleTime = elapsed;
-    this.updateSpin(now);
+    let delta = (now - this.lastFrameTime) / 1000;
+    if (!Number.isFinite(delta) || delta <= 0) delta = 0;
+    this.lastFrameTime = now;
+    this.idleTime += delta;
+    if (this.throwState) {
+      this.updateThrow(now, delta);
+    } else {
+      this.wheelGroup.rotation.y += this.wheelOmega * delta;
+      if (this.ballRestLocalAngle !== null) {
+        const worldAngle = this.ballRestLocalAngle - this.wheelGroup.rotation.y;
+        this.ball.position.set(
+          Math.cos(worldAngle) * BALL_REST_RADIUS,
+          BALL_REST_Y,
+          Math.sin(worldAngle) * BALL_REST_RADIUS,
+        );
+      }
+    }
+
+    const elapsed = this.idleTime;
 
     if (!this.reducedMotion) {
       this.pointer.x += (this.pointer.tx - this.pointer.x) * 0.035;

@@ -5,12 +5,13 @@ A browser-based 3D American roulette table built for GitHub Pages.
 ## What is inside
 
 - 3D double-zero roulette wheel rendered with Three.js and WebGL
-- Animated wheel, ball track, drop, bounce and pocket landing
+- Rotor spins continuously; the ball is thrown the opposite way with a custom polar physics simulation
+- Ball loses speed, drops from the outer track, clicks through the frets and settles into a pocket
+- Collision-driven ball clicks plus ball-rolling audio
 - American roulette table layout with straight, red/black, odd/even, high/low, dozen and column bets
 - Play-money bankroll with $1, $5, $25 and $100 chips
 - Undo, clear and rebet controls
 - Results history and persisted play balance
-- Web Audio feedback for chips, ticks, spin and results
 - Responsive desktop and mobile layout
 
 ## Run locally

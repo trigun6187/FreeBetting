@@ -67,17 +67,39 @@ export class CasinoAudio {
     const ctx = this.ensure();
     if (!ctx) return;
     const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'square';
-    osc.frequency.setValueAtTime(760 + 220 * intensity, now);
-    osc.frequency.exponentialRampToValueAtTime(480, now + 0.025);
-    const volume = 0.012 + 0.035 * Math.max(0, Math.min(1, intensity));
-    gain.gain.setValueAtTime(volume, now);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.035);
-    osc.connect(gain).connect(this.master);
-    osc.start(now);
-    osc.stop(now + 0.045);
+    const strength = Math.max(0, Math.min(1, intensity));
+    const level = 0.025 + 0.06 * strength;
+
+    // Short ivory-on-fret clack: a filtered noise burst plus a tiny high ping.
+    const burstSeconds = 0.045;
+    const burst = ctx.createBuffer(1, Math.floor(ctx.sampleRate * burstSeconds), ctx.sampleRate);
+    const data = burst.getChannelData(0);
+    for (let i = 0; i < data.length; i += 1) {
+      const decay = Math.exp(-i / (ctx.sampleRate * 0.008));
+      data[i] = (Math.random() * 2 - 1) * decay;
+    }
+    const source = ctx.createBufferSource();
+    source.buffer = burst;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(2300 + strength * 900, now);
+    filter.Q.value = 2.6;
+    const noiseGain = ctx.createGain();
+    noiseGain.gain.setValueAtTime(level, now);
+    noiseGain.gain.exponentialRampToValueAtTime(0.0001, now + burstSeconds);
+    source.connect(filter).connect(noiseGain).connect(this.master);
+    source.start(now);
+
+    const ping = ctx.createOscillator();
+    const pingGain = ctx.createGain();
+    ping.type = 'sine';
+    ping.frequency.setValueAtTime(1600 + strength * 500, now);
+    ping.frequency.exponentialRampToValueAtTime(1100, now + 0.03);
+    pingGain.gain.setValueAtTime(level * 0.55, now);
+    pingGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.045);
+    ping.connect(pingGain).connect(this.master);
+    ping.start(now);
+    ping.stop(now + 0.05);
   }
 
   spin(durationMs = 8600) {

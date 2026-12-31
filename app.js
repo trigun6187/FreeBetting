@@ -360,7 +360,13 @@ function showResult(result, net, totalReturn, totalStake) {
   const color = colorForNumber(result);
   const win = net >= 0;
   const amountText = win ? formatSigned(net) : `-${formatCurrency(Math.abs(net))}`;
-  const label = totalReturn === 0 ? 'NO WIN' : net > 0 ? 'YOU WIN' : 'BREAK EVEN';
+  const label = net > 0
+    ? 'YOU WIN'
+    : net === 0
+      ? 'BREAK EVEN'
+      : totalReturn > 0
+        ? 'PARTIAL RETURNS'
+        : 'NO WIN';
 
   el.result.className = `result-overlay show ${color}`;
   el.result.innerHTML = `
@@ -388,34 +394,43 @@ async function spin() {
   lastSpinBets = Array.from(stakes.entries()).map(([key, amount]) => ({ key, amount }));
   lastBetList = [];
   audio.ensure();
-  const duration = REDUCED_MOTION ? 2800 : 8600;
-  audio.spin(duration);
-  el.hint.textContent = 'The wheel is spinning.';
+  el.hint.textContent = 'Ball in play. Wheel is turning.';
   updateHud();
 
   const result = WHEEL_NUMBERS[randomIndex(WHEEL_NUMBERS.length)];
-  state.lastResult = result;
 
+  let outcome = result;
   if (!wheel) {
     // The game logic still resolves if WebGL is unavailable.
+    audio.spin(REDUCED_MOTION ? 2400 : 7600);
     await new Promise((resolve) => window.setTimeout(resolve, REDUCED_MOTION ? 400 : 1200));
   } else {
-    await wheel.spinTo(result, { duration });
+    try {
+      outcome = await wheel.throwBall({
+        onLaunch: (seconds) => audio.spin(seconds * 1000),
+      });
+    } catch (error) {
+      console.error('Physics throw failed, using random result:', error);
+      outcome = result;
+      audio.spin(REDUCED_MOTION ? 2400 : 7600);
+      await new Promise((resolve) => window.setTimeout(resolve, REDUCED_MOTION ? 400 : 1200));
+    }
   }
+  state.lastResult = outcome;
 
   let totalReturn = 0;
   for (const [key, amount] of stakes.entries()) {
-    const multiplier = multiplierFor(key, result);
+    const multiplier = multiplierFor(key, outcome);
     if (multiplier !== null) {
       totalReturn += amount * (multiplier + 1);
     }
   }
   const net = totalReturn - totalStake;
   state.bankroll += totalReturn;
-  state.history = [...state.history.slice(-11), result];
+  state.history = [...state.history.slice(-11), outcome];
   saveState();
 
-  const color = colorForNumber(result);
+  const color = colorForNumber(outcome);
   document.body.classList.remove('win-pulse', 'lose-pulse');
   void document.body.offsetWidth;
   document.body.classList.add(net > 0 ? 'win-pulse' : 'lose-pulse');
@@ -427,7 +442,7 @@ async function spin() {
   renderChips();
   renderHistory();
   updateHud();
-  showResult(result, net, totalReturn, totalStake);
+  showResult(outcome, net, totalReturn, totalStake);
   el.hint.textContent = net > 0
     ? 'Winner paid. Place another bet or rebet.'
     : 'No payout. Place another bet or rebet.';
