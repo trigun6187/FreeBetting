@@ -62,7 +62,7 @@ export class CasinoAudio {
     osc.stop(now + 0.12);
   }
 
-  tick(intensity = 1) {
+  tick(intensity = 1, kind = 'fret') {
     if (!this.enabled) return;
     const ctx = this.ensure();
     if (!ctx) return;
@@ -100,6 +100,19 @@ export class CasinoAudio {
     ping.connect(pingGain).connect(this.master);
     ping.start(now);
     ping.stop(now + 0.05);
+
+    if (kind === 'deflector') {
+      const thud = ctx.createOscillator();
+      const thudGain = ctx.createGain();
+      thud.type = 'triangle';
+      thud.frequency.setValueAtTime(250, now);
+      thud.frequency.exponentialRampToValueAtTime(120, now + 0.075);
+      thudGain.gain.setValueAtTime(level * 1.35, now);
+      thudGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
+      thud.connect(thudGain).connect(this.master);
+      thud.start(now);
+      thud.stop(now + 0.1);
+    }
   }
 
   spin(durationMs = 8600) {

@@ -432,6 +432,24 @@ export class RouletteWheel {
     upperLip.position.y = 0.195;
     scene.add(upperLip);
 
+    // Eight stator deflector diamonds on the lower ball track.
+    for (let i = 0; i < 8; i += 1) {
+      const deflector = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.045, 0),
+        gold,
+      );
+      const angle = i * (Math.PI / 4);
+      deflector.position.set(
+        Math.cos(angle) * 1.56,
+        0.205,
+        Math.sin(angle) * 1.56,
+      );
+      deflector.scale.set(0.8, 1.35, 0.8);
+      deflector.rotation.y = angle;
+      deflector.castShadow = true;
+      scene.add(deflector);
+    }
+
     const trackMat = new THREE.MeshStandardMaterial({
       color: 0x2b130b,
       roughness: 0.32,
@@ -697,7 +715,7 @@ export class RouletteWheel {
         && state.trajectory.events[state.eventIndex].t <= t
       ) {
         const event = state.trajectory.events[state.eventIndex];
-        this.onTick(event.intensity);
+        this.onTick(event.intensity, event.kind);
         state.eventIndex += 1;
       }
       this.ball.position.set(

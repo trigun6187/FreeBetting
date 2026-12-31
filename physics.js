@@ -1,11 +1,23 @@
-// Pure 2D polar physics for a roulette ball on a spinning American wheel.
-// The wheel turns continuously in one direction; the ball is thrown the other
-// way, loses energy, drops from the outer track, and clicks through the frets.
+// Polar physics for a roulette ball on an American double-zero wheel.
+//
+// The model follows the motion described in the roulette physics literature:
+// 1. The ball circles the fixed outer track opposite the rotor and loses energy
+//    through quadratic drag and rolling/sliding friction.
+// 2. When centrifugal support can no longer hold it on the inclined track
+//    (Omega^2 <= (5/7)(g/R)tan(delta), about 2.76 rad/s on a 60 cm wheel), it
+//    spirals down the bowl and strikes a stator deflector diamond.
+// 3. The deflector collision gives the ball an inward kick and a small upward
+//    bounce. It crosses the rotor, skips over low pocket frets while airborne,
+//    then collides with frets as it settles into one pocket.
+// 4. Collision events feed the click sounds; the final pocket is the result.
 
 const TAU = Math.PI * 2;
 const POCKET_COUNT = 38;
-
 export const DEFAULT_WHEEL_OMEGA = 2.5;
+
+// Typical 60 cm casino wheel: R = 0.242 m, stator incline 14.75 deg.
+// sqrt((5/7) * (g/R) * tan(delta)) = 2.76 rad/s.
+const RIM_EXIT_OMEGA = 2.76;
 
 function mod(value, divisor) {
   return ((value % divisor) + divisor) % divisor;
@@ -52,38 +64,36 @@ export function simulateThrow(options = {}) {
   const step = TAU / POCKET_COUNT;
   const trackRadius = options.trackRadius ?? 1.63;
   const restRadius = options.restRadius ?? 1.16;
+  const deflectorCount = options.deflectorCount ?? 8;
+  const deflectorStep = TAU / deflectorCount;
   const dt = 1 / 120;
 
-  // The dealer throws from roughly the same side of the table each time. The
-  // wheel is already turning, so its phase at release randomizes the pocket
-  // outcome without changing the throw mechanics.
+  // A dealer releases from roughly the same point on the table each spin. The
+  // continuous rotor phase makes the pocket outcome uniform.
   const launchAngle = 0.62 + (rng() - 0.5) * 0.08;
-  const launchSpeed = reducedMotion ? 7.4 + rng() * 0.9 : 12.3 + rng() * 3.4;
-  const trackFriction = reducedMotion ? 0.48 + rng() * 0.08 : 0.16 + rng() * 0.055;
-  const dropThreshold = 5.35;
-  const dropAccel = 2.55;
-  const pocketFriction = reducedMotion ? 2.2 : 0.28;
-  const restitution = 0.78;
-  const settleStiffness = 52;
-  const settleDamping = 10;
+  const launchSpeed = reducedMotion ? 11.0 + rng() * 1.0 : 12.0 + rng() * 4.5;
+  const trackDrag = reducedMotion ? 0.11 : 0.022;
+  const trackFriction = reducedMotion ? 1.0 : 0.12;
+  const spiralAccel = 0.28;
+  const pocketFriction = reducedMotion ? 2.2 : 0.5;
+  const fretRestitution = 0.58;
+  const floorRestitution = 0.4;
   const gravity = 6.5;
-  const floorRestitution = 0.48;
   const fretClearance = 0.06;
-  const bounceImpulse = 1.15 + rng() * 0.16;
 
   let t = 0;
   let theta = launchAngle;
-  let omega = launchSpeed; // positive world angle, opposite the rotor's -wheelOmega
+  let omega = launchSpeed;
   let r = trackRadius;
   let vr = 0;
   let height = 0.012;
   let vy = 0;
   let phase = 'track';
-  let u = omega + wheelOmega; // ball speed relative to the turning wheel
+  let u = omega + wheelOmega;
   let finalIndex = null;
-  let lastIndex = pocketIndex(theta + startWheelRotation, step);
-  const deflectorStep = Math.PI / 2;
-  let lastDeflector = Math.floor((theta - launchAngle) / deflectorStep);
+  let lastPocketIndex = pocketIndex(theta + startWheelRotation, step);
+  let lastDeflectorIndex = Math.floor(theta / deflectorStep);
+  let lastTrackClickIndex = Math.floor(theta / (Math.PI / 2));
 
   const samples = [];
   const events = [];
@@ -99,31 +109,55 @@ export function simulateThrow(options = {}) {
 
   pushSample(true);
 
-  for (let stepCount = 0; stepCount < 2600; stepCount += 1) {
+  for (let stepCount = 0; stepCount < 4200; stepCount += 1) {
+    // Phase 1: the ball orbits on the inclined outer track. This uses the
+    // quadratic drag + rolling friction form of the track equation.
     if (phase === 'track') {
-      omega *= Math.exp(-trackFriction * dt);
-      if (omega <= dropThreshold) {
-        phase = 'drop';
-        vr = -0.12;
-        u = omega + wheelOmega;
-      } else {
-        omega = Math.max(omega, 0.001);
+      omega += (-trackDrag * omega * omega - trackFriction) * dt;
+      if (omega <= RIM_EXIT_OMEGA) {
+        phase = 'spiral';
+        vr = -0.04;
       }
       theta += omega * dt;
-    } else if (phase === 'drop') {
-      vr -= dropAccel * dt;
+    } else if (phase === 'spiral') {
+      // Phase 2: after losing centrifugal support, the ball descends the
+      // stator bowl and heads for the deflector diamonds.
+      omega += (-trackDrag * omega * omega - trackFriction) * dt;
+      vr -= spiralAccel * dt;
       r += vr * dt;
-      u *= Math.exp(-0.5 * dt);
-      omega = u - wheelOmega;
       theta += omega * dt;
+      if (r <= 1.44) {
+        // Fallback: if a diamond was missed by a hair, the next inaccessible
+        // lip still gives the ball its inward and upward scatter.
+        r = 1.56;
+        vr = -(2.15 + rng() * 0.5);
+        height = Math.max(height, 0.028);
+        vy = 1.12 + rng() * 0.22;
+        events.push({ t, intensity: 0.95, kind: 'deflector' });
+        phase = 'drop';
+      }
+    } else if (phase === 'drop') {
+      // Phase 3: the diamond has kicked the ball inward. It crosses the rotor
+      // while bouncing above the pocket ring.
+      r += vr * dt;
       if (r <= restRadius) {
         r = restRadius;
         vr = 0;
-        height = 0;
-        vy = bounceImpulse;
         phase = 'pocket';
       }
+      u = omega + wheelOmega;
+      u *= Math.exp(-0.25 * dt);
+      omega = u - wheelOmega;
+      theta += omega * dt;
+      vy -= gravity * dt;
+      height += vy * dt;
+      if (height <= 0) {
+        height = 0;
+        vy = vy < -0.2 ? -vy * 0.3 : 0;
+      }
     } else if (phase === 'pocket') {
+      // Phase 4: rotor contact. The ball can still skip on its remaining
+      // bounce, then hits frets when it is low enough.
       r = restRadius;
       u *= Math.exp(-pocketFriction * dt);
       omega = u - wheelOmega;
@@ -132,10 +166,9 @@ export function simulateThrow(options = {}) {
       height += vy * dt;
       if (height <= 0) {
         height = 0;
-        if (vy < -0.18) vy = -vy * floorRestitution;
-        else vy = 0;
+        vy = vy < -0.2 ? -vy * floorRestitution : 0;
       }
-      if (Math.abs(u) < 0.65 && height <= 0.002) phase = 'settle';
+      if (Math.abs(u) < 0.62 && height <= 0.002) phase = 'settle';
     } else if (phase === 'settle') {
       r = restRadius;
       height = 0;
@@ -145,10 +178,10 @@ export function simulateThrow(options = {}) {
       const index = pocketIndex(localAngle, step);
       const center = -Math.PI / 2 + index * step + step / 2;
       const offset = wrapAngle(localAngle - center);
-      u += (-offset * settleStiffness - u * settleDamping) * dt;
+      u += (-offset * 52 - u * 10) * dt;
       omega = u - wheelOmega;
       theta += omega * dt;
-      lastIndex = index;
+      lastPocketIndex = index;
       if (Math.abs(offset) < 0.004 && Math.abs(u) < 0.035) {
         t += dt;
         const settledWheelRotation = startWheelRotation + wheelOmega * t;
@@ -166,50 +199,62 @@ export function simulateThrow(options = {}) {
     t += dt;
     sampleAccumulator += dt;
 
-    if (phase === 'track') {
-      const deflectorIndex = Math.floor((theta - launchAngle) / deflectorStep);
-      if (deflectorIndex !== lastDeflector) {
-        lastDeflector = deflectorIndex;
+    // Soft click as the ball passes four reference points on the track.
+    if (phase === 'track' || phase === 'spiral') {
+      const clickIndex = Math.floor(theta / (Math.PI / 2));
+      if (clickIndex !== lastTrackClickIndex) {
+        lastTrackClickIndex = clickIndex;
+        const ratio = Math.min(1, omega / launchSpeed);
         events.push({
           t,
-          intensity: 0.14 + 0.32 * Math.min(1, omega / launchSpeed),
+          intensity: 0.08 + 0.18 * ratio,
           kind: 'track',
         });
+      }
+    }
+
+    // Deflector strike: check angular crossing while the ball is inside the
+    // annular diamond band on the stator.
+    if (phase === 'spiral') {
+      const deflectorIndex = Math.floor(theta / deflectorStep);
+      const inDiamondBand = r <= 1.61 && r >= 1.49;
+      if (deflectorIndex !== lastDeflectorIndex) {
+        lastDeflectorIndex = deflectorIndex;
+        if (inDiamondBand) {
+          events.push({ t, intensity: 0.98, kind: 'deflector' });
+          vr = -(2.15 + rng() * 0.5);
+          omega = Math.max(0.75, omega * (0.55 + rng() * 0.35) + (rng() - 0.5) * 0.5);
+          u = omega + wheelOmega;
+          height = Math.max(height, 0.028);
+          vy = 1.12 + rng() * 0.22;
+          phase = 'drop';
+        }
       }
     }
 
     const wheelRotation = startWheelRotation + wheelOmega * t;
     const localAngle = theta + wheelRotation;
     const index = pocketIndex(localAngle, step);
-    const inPocketRing = r <= 1.505;
-    const canHitFret = height < fretClearance;
+    const canHitFret = phase === 'pocket' && height < fretClearance;
 
-    if (
-      inPocketRing
-      && phase === 'pocket'
-      && canHitFret
-      && index !== lastIndex
-      && Math.abs(u) > 0.06
-    ) {
+    if (canHitFret && index !== lastPocketIndex && Math.abs(u) > 0.06) {
       const impact = Math.min(1, Math.max(0.22, Math.abs(u) / 8.5));
       events.push({ t, intensity: impact, kind: 'fret' });
-      const forward = index === (lastIndex + 1) % POCKET_COUNT;
+      const forward = index === (lastPocketIndex + 1) % POCKET_COUNT;
       const boundary = forward
         ? -Math.PI / 2 + index * step
-        : -Math.PI / 2 + lastIndex * step;
-      // Keep the ball on the side of the fret it came from. The reflected
-      // velocity then carries it away instead of double-counting the same wall.
+        : -Math.PI / 2 + lastPocketIndex * step;
       const localSnap = forward ? boundary - 0.002 : boundary + 0.002;
       theta = localSnap - wheelRotation;
-      u = -restitution * u;
+      u = -fretRestitution * u;
       omega = u - wheelOmega;
     } else {
-      lastIndex = index;
+      lastPocketIndex = index;
     }
 
     pushSample();
 
-    if (t > (reducedMotion ? 4.2 : 13.5)) {
+    if (t > (reducedMotion ? 4.5 : 20)) {
       const wheelRotation = startWheelRotation + wheelOmega * t;
       const localAngle = theta + wheelRotation;
       const index = pocketIndex(localAngle, step);
@@ -218,6 +263,7 @@ export function simulateThrow(options = {}) {
       omega = -wheelOmega;
       u = 0;
       r = restRadius;
+      height = 0;
       finalIndex = index;
       pushSample(true);
       break;

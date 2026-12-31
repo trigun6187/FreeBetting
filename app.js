@@ -516,7 +516,7 @@ function init() {
   const canvas = el.canvas;
   try {
     wheel = new RouletteWheel(canvas, {
-      onTick: (intensity) => audio.tick(intensity),
+      onTick: (intensity, kind) => audio.tick(intensity, kind),
     });
   } catch (error) {
     console.error('Wheel renderer failed:', error);

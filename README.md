@@ -6,8 +6,8 @@ A browser-based 3D American roulette table built for GitHub Pages.
 
 - 3D double-zero roulette wheel rendered with Three.js and WebGL
 - Rotor spins continuously; the ball is thrown the opposite way with a custom polar physics simulation
-- Ball loses speed, drops from the outer track, clicks through the frets and settles into a pocket
-- Collision-driven ball clicks plus ball-rolling audio
+- Ball orbits on the inclined outer track with quadratic drag and rolling friction, leaves the rim at the critical centrifugal speed, spirals down the stator bowl, hits a diamond deflector and skips 3–7 pockets before settling
+- Collision-driven ball clicks plus ball-rolling audio, including a distinct deflector clack
 - American roulette table layout with straight, red/black, odd/even, high/low, dozen and column bets
 - Play-money bankroll with $1, $5, $25 and $100 chips
 - Undo, clear and rebet controls
@@ -27,6 +27,12 @@ Then open `http://localhost:8000`.
 ## Deploy
 
 The site is a static build. GitHub Pages serves the `main` branch root.
+
+## Physics references
+
+- Small, M. and Tse, C.K., `Predicting the outcome of roulette` (2012), arXiv:1204.6412
+- Eichberger, J.-I., `Roulette Physics` (2003)
+- `Dynamics of Gambling: Origins of Randomness in Mechanical Systems`, Strzalko et al. (2009)
 
 ## Notes
 
