@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.min.js';
-import { createGentlemanDealer } from './dealer.js';
+import { createRealDealer } from './dealer-glb.js';
 import { DEFAULT_WHEEL_OMEGA, simulateThrow } from './physics.js';
 
 // The actual clockwise pocket order on an American double-zero wheel.
@@ -303,8 +303,8 @@ export class RouletteWheel {
     this.scene.fog = new THREE.FogExp2(0x040706, 0.028);
 
     this.camera = new THREE.PerspectiveCamera(31, 1, 0.1, 100);
-    this.camera.position.set(0, 4.95, 6.65);
-    this.camera.lookAt(0, 0.05, 0);
+    this.camera.position.set(0, 5.6, 7.6);
+    this.camera.lookAt(0, 0.25, 0);
 
     this.renderer = new THREE.WebGLRenderer({
       canvas,
@@ -366,18 +366,18 @@ export class RouletteWheel {
     const wheelLight = new THREE.PointLight(0xffe7bd, 28, 8, 2);
     wheelLight.position.set(0.2, 4.2, 1.4);
     scene.add(wheelLight);
-    const dealerLight = new THREE.PointLight(0xffe2ba, 12, 6, 2);
-    dealerLight.position.set(0.85, 1.8, -2.35);
+    const dealerLight = new THREE.PointLight(0xffe2ba, 5.5, 6, 2);
+    dealerLight.position.set(0.95, 1.55, -2.25);
     scene.add(dealerLight);
-    const dealerRim = new THREE.PointLight(0xffb16b, 16, 6, 2);
-    dealerRim.position.set(1.6, 2.5, -4.6);
+    const dealerRim = new THREE.PointLight(0xffb16b, 8, 6, 2);
+    dealerRim.position.set(1.65, 2.35, -4.6);
     scene.add(dealerRim);
     const dealerBackdrop = new THREE.Sprite(
       new THREE.SpriteMaterial({
         map: makeGlowTexture(),
         color: 0xb86128,
         transparent: true,
-        opacity: 0.32,
+        opacity: 0.26,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       }),
@@ -686,7 +686,7 @@ export class RouletteWheel {
     );
     scene.add(this.ball);
 
-    this.dealer = createGentlemanDealer();
+    this.dealer = createRealDealer();
     scene.add(this.dealer.group);
 
     const glow = new THREE.Sprite(
@@ -832,9 +832,7 @@ export class RouletteWheel {
     const restOut = 0.12;
 
     if (this.dealerThrowStart === null) {
-      dealer.rightArm.shoulder.rotation.x = restShoulder;
-      dealer.rightArm.shoulder.rotation.z = restOut;
-      dealer.rightArm.elbow.rotation.x = restElbow;
+      dealer.setArmPose(restShoulder, restOut);
       return;
     }
 
@@ -861,18 +859,15 @@ export class RouletteWheel {
       elbowX = -0.10 + (restElbow + 0.10) * k;
     }
 
-    dealer.rightArm.shoulder.rotation.x = shoulderX;
-    dealer.rightArm.shoulder.rotation.z = shoulderOut;
-    dealer.rightArm.elbow.rotation.x = elbowX;
+    dealer.setArmPose(shoulderX, shoulderOut);
 
     if (d > release + 1.45) {
       dealer.ballProp.visible = false;
       this.dealerThrowStart = null;
-      dealer.rightArm.shoulder.rotation.x = restShoulder;
-      dealer.rightArm.shoulder.rotation.z = restOut;
-      dealer.rightArm.elbow.rotation.x = restElbow;
+      dealer.setArmPose(restShoulder, restOut);
     } else {
-      dealer.group.position.y = -1.10 + Math.sin(this.idleTime * 1.2) * 0.004;
+      dealer.group.position.y = (dealer.baseY ?? -0.08)
+        + Math.sin(this.idleTime * 1.2) * 0.004;
     }
   }
 
@@ -902,12 +897,12 @@ export class RouletteWheel {
       this.pointer.x += (this.pointer.tx - this.pointer.x) * 0.035;
       this.pointer.y += (this.pointer.ty - this.pointer.y) * 0.035;
       const camX = Math.sin(elapsed * 0.17) * 0.10 + this.pointer.x * 0.22;
-      const camY = 4.95 - this.pointer.y * 0.13 + Math.sin(elapsed * 0.22) * 0.035;
-      const camZ = 6.65 + Math.cos(elapsed * 0.13) * 0.09;
+      const camY = 5.60 - this.pointer.y * 0.13 + Math.sin(elapsed * 0.22) * 0.035;
+      const camZ = 7.60 + Math.cos(elapsed * 0.13) * 0.09;
       this.camera.position.x += (camX - this.camera.position.x) * 0.025;
       this.camera.position.y += (camY - this.camera.position.y) * 0.025;
       this.camera.position.z += (camZ - this.camera.position.z) * 0.025;
-      this.camera.lookAt(0, 0.03, 0);
+      this.camera.lookAt(0, 0.23, 0);
       if (this.glow) {
         this.glow.material.opacity = 0.19 + Math.sin(elapsed * 0.8) * 0.035;
       }
