@@ -7,7 +7,7 @@ A browser-based 3D American roulette table built for GitHub Pages.
 - 3D double-zero roulette wheel rendered with Three.js and WebGL
 - Rotor spins continuously at 20 rpm (one full turn every 3 seconds); the ball is thrown the opposite way with a custom polar physics simulation
 - Ball orbits on the inclined outer track with quadratic drag and rolling friction, leaves the rim at the critical centrifugal speed, spirals down the stator bowl, hits a diamond deflector and skips 5–6 pockets on average (range 4–8) before settling
-- Animated croupier behind the wheel winds up and throws the ball; the ball leaves his hand as the arm releases
+- Hand-modeled croupier behind the wheel with a sculpted face, layered hair, tailored dinner jacket, lapels, bow tie and articulated fingers; he winds up and throws the ball, which leaves his hand as the arm releases
 - Collision-driven ball clicks plus ball-rolling audio, including a distinct deflector clack
 - American roulette table layout with straight, red/black, odd/even, high/low, dozen and column bets
 - Play-money bankroll with $1, $5, $25 and $100 chips

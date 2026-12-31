@@ -1,4 +1,5 @@
 import * as THREE from './vendor/three.module.min.js';
+import { createGentlemanDealer } from './dealer.js';
 import { DEFAULT_WHEEL_OMEGA, simulateThrow } from './physics.js';
 
 // The actual clockwise pocket order on an American double-zero wheel.
@@ -281,149 +282,6 @@ function easeInOutCubic(value) {
 
 function easeOutCubic(value) {
   return 1 - (1 - value) ** 3;
-}
-
-function createDealer() {
-  const group = new THREE.Group();
-  const suitMat = new THREE.MeshStandardMaterial({ color: 0x4b1f24, roughness: 0.62, metalness: 0.08 });
-  const satinMat = new THREE.MeshStandardMaterial({ color: 0x171017, roughness: 0.32, metalness: 0.16 });
-  const shirtMat = new THREE.MeshStandardMaterial({ color: 0xeee8d9, roughness: 0.82 });
-  const skinMat = new THREE.MeshStandardMaterial({ color: 0xc18a64, roughness: 0.68 });
-  const handMat = new THREE.MeshStandardMaterial({ color: 0x9f6544, roughness: 0.68 });
-  const hairMat = new THREE.MeshStandardMaterial({ color: 0x2a1c13, roughness: 0.74 });
-  const darkMat = new THREE.MeshStandardMaterial({ color: 0x050506, roughness: 0.5 });
-  const lipMat = new THREE.MeshStandardMaterial({ color: 0x6b3b2d, roughness: 0.8 });
-  const ballMat = new THREE.MeshStandardMaterial({ color: 0xf5efdf, roughness: 0.16, metalness: 0.08 });
-  const goldMat = new THREE.MeshStandardMaterial({
-    color: 0xd6a24d,
-    roughness: 0.28,
-    metalness: 0.9,
-    envMapIntensity: 1.2,
-  });
-
-  function add(mesh, parent = group) {
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    parent.add(mesh);
-    return mesh;
-  }
-
-  for (const x of [-0.135, 0.135]) {
-    const leg = add(new THREE.Mesh(new THREE.CapsuleGeometry(0.105, 0.68, 6, 12), suitMat));
-    leg.position.set(x, 0.42, 0);
-  }
-
-  const torso = add(new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.34, 0.64, 28), suitMat));
-  torso.position.y = 1.01;
-  torso.scale.z = 0.78;
-
-  const shirt = add(new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.37, 0.025), shirtMat));
-  shirt.position.set(0, 1.09, 0.245);
-
-  for (const side of [-1, 1]) {
-    const lapel = add(new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.30, 0.022), satinMat));
-    lapel.position.set(side * 0.115, 1.12, 0.258);
-    lapel.rotation.z = -side * 0.28;
-  }
-
-  const wingGeo = new THREE.BoxGeometry(0.105, 0.058, 0.03);
-  for (const side of [-1, 1]) {
-    const wing = add(new THREE.Mesh(wingGeo, darkMat));
-    wing.position.set(side * 0.058, 1.29, 0.263);
-    wing.rotation.z = -side * 0.42;
-  }
-  const knot = add(new THREE.Mesh(new THREE.SphereGeometry(0.032, 16, 12), darkMat));
-  knot.position.set(0, 1.29, 0.276);
-  knot.scale.z = 0.55;
-
-  const pocketSquare = add(new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.035, 0.018), shirtMat));
-  pocketSquare.position.set(-0.205, 1.15, 0.247);
-  pocketSquare.rotation.z = 0.12;
-
-  for (const y of [0.92, 0.82]) {
-    const button = add(new THREE.Mesh(new THREE.SphereGeometry(0.018, 12, 10), goldMat));
-    button.position.set(0.015, y, 0.286);
-    button.scale.z = 0.45;
-  }
-
-  const neck = add(new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.085, 0.13, 20), skinMat));
-  neck.position.y = 1.40;
-
-  const head = add(new THREE.Mesh(new THREE.SphereGeometry(0.165, 32, 24), skinMat));
-  head.position.set(0, 1.585, 0.015);
-  head.scale.set(0.92, 1.12, 0.95);
-
-  for (const side of [-1, 1]) {
-    const ear = add(new THREE.Mesh(new THREE.SphereGeometry(0.034, 16, 12), skinMat));
-    ear.position.set(side * 0.151, 1.58, 0.005);
-    ear.scale.z = 0.55;
-
-    const eye = add(new THREE.Mesh(new THREE.SphereGeometry(0.016, 14, 10), darkMat));
-    eye.position.set(side * 0.052, 1.603, 0.151);
-
-    const brow = add(new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.009, 0.012), hairMat));
-    brow.position.set(side * 0.052, 1.64, 0.149);
-    brow.rotation.z = side * 0.08;
-  }
-
-  const nose = add(new THREE.Mesh(new THREE.SphereGeometry(0.025, 16, 12), skinMat));
-  nose.position.set(0, 1.56, 0.166);
-  nose.scale.set(0.9, 1.35, 1.15);
-
-  const mouth = add(new THREE.Mesh(new THREE.BoxGeometry(0.060, 0.008, 0.012), lipMat));
-  mouth.position.set(0, 1.515, 0.152);
-
-  const hair = add(new THREE.Mesh(
-    new THREE.SphereGeometry(0.174, 28, 18, 0, Math.PI * 2, 0, Math.PI * 0.43),
-    hairMat,
-  ));
-  hair.position.set(0, 1.605, -0.006);
-  hair.rotation.x = -0.16;
-
-  function makeArm(side) {
-    const shoulder = new THREE.Group();
-    shoulder.position.set(side * 0.365, 1.30, 0.0);
-    group.add(shoulder);
-
-    const upper = add(new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.22, 6, 12), suitMat), shoulder);
-    upper.position.y = -0.165;
-
-    const elbow = new THREE.Group();
-    elbow.position.y = -0.335;
-    shoulder.add(elbow);
-
-    const forearm = add(new THREE.Mesh(new THREE.CapsuleGeometry(0.065, 0.20, 6, 12), suitMat), elbow);
-    forearm.position.y = -0.145;
-
-    const cuff = add(new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.072, 0.045, 18), shirtMat), elbow);
-    cuff.position.y = -0.292;
-
-    const hand = add(new THREE.Mesh(new THREE.SphereGeometry(0.072, 20, 15), handMat), elbow);
-    hand.position.y = -0.35;
-    hand.scale.set(0.88, 1.16, 0.82);
-
-    return { shoulder, elbow, hand };
-  }
-
-  const leftArm = makeArm(-1);
-  const rightArm = makeArm(1);
-
-  const ballProp = new THREE.Mesh(new THREE.SphereGeometry(0.086, 24, 18), ballMat);
-  ballProp.position.set(0.02, -0.425, 0.06);
-  ballProp.castShadow = true;
-  ballProp.visible = false;
-  rightArm.elbow.add(ballProp);
-
-  leftArm.shoulder.rotation.set(-0.26, 0, -0.12);
-  leftArm.elbow.rotation.x = -0.55;
-  rightArm.shoulder.rotation.set(-0.30, 0, 0.12);
-  rightArm.elbow.rotation.x = -0.58;
-
-  group.position.set(0.95, -1.08, -3.55);
-  group.rotation.y = -0.24;
-  group.scale.setScalar(1.30);
-
-  return { group, leftArm, rightArm, ballProp, head, torso };
 }
 
 export class RouletteWheel {
@@ -828,7 +686,7 @@ export class RouletteWheel {
     );
     scene.add(this.ball);
 
-    this.dealer = createDealer();
+    this.dealer = createGentlemanDealer();
     scene.add(this.dealer.group);
 
     const glow = new THREE.Sprite(
@@ -1014,7 +872,7 @@ export class RouletteWheel {
       dealer.rightArm.shoulder.rotation.z = restOut;
       dealer.rightArm.elbow.rotation.x = restElbow;
     } else {
-      dealer.group.position.y = -1.08 + Math.sin(this.idleTime * 1.2) * 0.004;
+      dealer.group.position.y = -1.10 + Math.sin(this.idleTime * 1.2) * 0.004;
     }
   }
 
