@@ -5,7 +5,7 @@ A browser-based 3D American roulette table built for GitHub Pages.
 ## What is inside
 
 - 3D double-zero roulette wheel rendered with Three.js and WebGL
-- Rotor spins continuously; the ball is thrown the opposite way with a custom polar physics simulation
+- Rotor spins continuously at 20 rpm (one full turn every 3 seconds); the ball is thrown the opposite way with a custom polar physics simulation
 - Ball orbits on the inclined outer track with quadratic drag and rolling friction, leaves the rim at the critical centrifugal speed, spirals down the stator bowl, hits a diamond deflector and skips 3–7 pockets before settling
 - Collision-driven ball clicks plus ball-rolling audio, including a distinct deflector clack
 - American roulette table layout with straight, red/black, odd/even, high/low, dozen and column bets

@@ -13,7 +13,10 @@
 
 const TAU = Math.PI * 2;
 const POCKET_COUNT = 38;
-export const DEFAULT_WHEEL_OMEGA = 2.5;
+// A typical casino rotor starts at about 20 rpm: 20/60 rev/s * 2*pi = 2.094 rad/s,
+// or 3.0 seconds per full turn. Cammegh's published RRS graph uses 20 rpm as the
+// initial rotor speed; Eichberger measured 0.33 rps (~20 rpm) decaying to ~0.2 rps.
+export const DEFAULT_WHEEL_OMEGA = 2.0944;
 
 // Typical 60 cm casino wheel: R = 0.242 m, stator incline 14.75 deg.
 // sqrt((5/7) * (g/R) * tan(delta)) = 2.76 rad/s.
