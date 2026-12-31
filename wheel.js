@@ -366,10 +366,10 @@ export class RouletteWheel {
     const wheelLight = new THREE.PointLight(0xffe7bd, 28, 8, 2);
     wheelLight.position.set(0.2, 4.2, 1.4);
     scene.add(wheelLight);
-    const dealerLight = new THREE.PointLight(0xffe2ba, 8.5, 6, 2);
-    dealerLight.position.set(0.95, 1.6, -2.25);
+    const dealerLight = new THREE.PointLight(0xfff5e8, 3.2, 6, 2);
+    dealerLight.position.set(0.9, 1.45, -2.2);
     scene.add(dealerLight);
-    const dealerRim = new THREE.PointLight(0xffb16b, 12, 6, 2);
+    const dealerRim = new THREE.PointLight(0xffb16b, 9, 6, 2);
     dealerRim.position.set(1.65, 2.35, -4.6);
     scene.add(dealerRim);
     const dealerBackdrop = new THREE.Sprite(
@@ -377,7 +377,7 @@ export class RouletteWheel {
         map: makeGlowTexture(),
         color: 0xb86128,
         transparent: true,
-        opacity: 0.30,
+        opacity: 0.22,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       }),
@@ -849,8 +849,8 @@ export class RouletteWheel {
   updateDealer(now) {
     const dealer = this.dealer;
     if (!dealer) return;
-    const restShoulder = -0.30;
-    const restOut = 0.12;
+    const restShoulder = 0;
+    const restOut = 1.28;
 
     if (this.dealerThrowStart === null) {
       dealer.setArmPose(restShoulder, restOut);
@@ -864,16 +864,16 @@ export class RouletteWheel {
 
     if (d < release) {
       const k = easeInOutCubic(Math.min(1, d / Math.max(0.05, release)));
-      shoulderX = restShoulder + (-0.42 - restShoulder) * k;
-      shoulderOut = restOut + (2.55 - restOut) * k;
+      shoulderX = restShoulder + (0 - restShoulder) * k;
+      shoulderOut = restOut + (-0.55 - restOut) * k;
     } else if (d < release + 0.30) {
       const k = easeOutCubic((d - release) / 0.30);
-      shoulderX = -0.42 + (-1.00 + 0.42) * k;
-      shoulderOut = 2.55 + (-0.75 - 2.55) * k;
+      shoulderX = 0 + (0 - 0) * k;
+      shoulderOut = -0.55 + (1.02 + 0.55) * k;
     } else {
       const k = easeInOutCubic(Math.min(1, (d - release - 0.30) / 0.65));
-      shoulderX = -1.00 + (restShoulder + 1.00) * k;
-      shoulderOut = -0.75 + (restOut + 0.75) * k;
+      shoulderX = 0 + (restShoulder - 0) * k;
+      shoulderOut = 1.02 + (restOut - 1.02) * k;
     }
 
     dealer.setArmPose(shoulderX, shoulderOut);
