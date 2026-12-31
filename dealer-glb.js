@@ -3,7 +3,160 @@ import { GLTFLoader } from './vendor/loaders/GLTFLoader.js';
 
 const ARM_PIVOT = new THREE.Vector3(0.202, 0.545, -0.015);
 const HAND_LOCAL = new THREE.Vector3(0.260, -0.135, 0.018);
-const IDENTITY = new THREE.Quaternion();
+
+const VEST_PROFILE = [
+  [0.02, 0.196, 0.162, -0.006],
+  [0.10, 0.191, 0.151, -0.006],
+  [0.20, 0.174, 0.149, 0.015],
+  [0.30, 0.201, 0.155, -0.005],
+  [0.40, 0.206, 0.157, -0.026],
+  [0.46, 0.202, 0.154, -0.034],
+  [0.51, 0.196, 0.143, -0.044],
+  [0.55, 0.184, 0.128, -0.052],
+];
+
+function vestAt(y) {
+  if (y <= VEST_PROFILE[0][0]) return VEST_PROFILE[0].slice(1);
+  const last = VEST_PROFILE[VEST_PROFILE.length - 1];
+  if (y >= last[0]) return last.slice(1);
+  for (let i = 1; i < VEST_PROFILE.length; i += 1) {
+    const a = VEST_PROFILE[i - 1];
+    const b = VEST_PROFILE[i];
+    if (y <= b[0]) {
+      const k = (y - a[0]) / (b[0] - a[0]);
+      return [
+        a[1] + (b[1] - a[1]) * k,
+        a[2] + (b[2] - a[2]) * k,
+        a[3] + (b[3] - a[3]) * k,
+      ];
+    }
+  }
+  return last.slice(1);
+}
+
+function vestFrontZ(y) {
+  const [, rz, cz] = vestAt(y);
+  return cz + rz;
+}
+
+function makeVestGeometry() {
+  const segments = 44;
+  const positions = [];
+  const indices = [];
+  const rows = VEST_PROFILE.length;
+  for (let row = 0; row < rows; row += 1) {
+    const [y, rx, rz, cz] = VEST_PROFILE[row];
+    for (let s = 0; s < segments; s += 1) {
+      const a = (s / segments) * Math.PI * 2;
+      positions.push(
+        Math.cos(a) * rx,
+        y,
+        cz + Math.sin(a) * rz * 1.05,
+      );
+    }
+  }
+  for (let row = 0; row < rows - 1; row += 1) {
+    for (let s = 0; s < segments; s += 1) {
+      const a = row * segments + s;
+      const b = row * segments + ((s + 1) % segments);
+      const c = (row + 1) * segments + s;
+      const d = (row + 1) * segments + ((s + 1) % segments);
+      indices.push(a, c, b, b, c, d);
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+function addCasinoVest(model) {
+  const vestMat = new THREE.MeshPhysicalMaterial({
+    color: 0x222630,
+    roughness: 0.4,
+    metalness: 0.07,
+    sheen: 0.4,
+    sheenRoughness: 0.62,
+    sheenColor: new THREE.Color(0x66686e),
+    side: THREE.DoubleSide,
+  });
+  const satinMat = new THREE.MeshStandardMaterial({
+    color: 0x5c1822,
+    roughness: 0.2,
+    metalness: 0.2,
+    side: THREE.DoubleSide,
+  });
+  const shirtMat = new THREE.MeshStandardMaterial({
+    color: 0xf0ece1,
+    roughness: 0.78,
+    side: THREE.DoubleSide,
+  });
+  const goldMat = new THREE.MeshStandardMaterial({
+    color: 0xc79a48,
+    roughness: 0.3,
+    metalness: 0.86,
+    envMapIntensity: 1.1,
+  });
+
+  const vest = new THREE.Mesh(makeVestGeometry(), vestMat);
+  vest.castShadow = true;
+  vest.receiveShadow = true;
+  model.add(vest);
+
+  function bendToVest(geometry, offset = 0.004) {
+    const pos = geometry.attributes.position;
+    for (let i = 0; i < pos.count; i += 1) {
+      pos.setZ(i, vestFrontZ(pos.getY(i)) + offset);
+    }
+    pos.needsUpdate = true;
+    geometry.computeVertexNormals();
+    return geometry;
+  }
+
+  const shirtV = new THREE.Shape();
+  shirtV.moveTo(-0.075, 0.55);
+  shirtV.lineTo(0.075, 0.55);
+  shirtV.lineTo(0.024, 0.32);
+  shirtV.lineTo(-0.024, 0.32);
+  shirtV.closePath();
+  const shirtFront = new THREE.Mesh(
+    bendToVest(new THREE.ShapeGeometry(shirtV), 0.012),
+    shirtMat,
+  );
+  shirtFront.castShadow = false;
+  model.add(shirtFront);
+
+  for (const side of [-1, 1]) {
+    const wingShape = new THREE.Shape();
+    wingShape.moveTo(0, 0);
+    wingShape.lineTo(0.112, 0.060);
+    wingShape.lineTo(0.108, -0.058);
+    wingShape.closePath();
+    const wing = new THREE.Mesh(new THREE.ShapeGeometry(wingShape), satinMat);
+    wing.position.set(side * 0.004, 0.545, vestFrontZ(0.545) + 0.028);
+    wing.scale.x = side;
+    wing.castShadow = false;
+    model.add(wing);
+  }
+  const knot = new THREE.Mesh(new THREE.SphereGeometry(0.034, 16, 12), satinMat);
+  knot.position.set(0, 0.545, vestFrontZ(0.545) + 0.032);
+  knot.scale.z = 0.52;
+  knot.castShadow = true;
+  model.add(knot);
+
+  for (const y of [0.285, 0.205, 0.125]) {
+    const button = new THREE.Mesh(new THREE.SphereGeometry(0.0135, 12, 10), goldMat);
+    button.position.set(0, y, vestFrontZ(y) + 0.006);
+    button.scale.z = 0.4;
+    model.add(button);
+  }
+
+  const badge = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.026, 0.009), goldMat);
+  badge.position.set(0.095, 0.405, vestFrontZ(0.405) + 0.007);
+  badge.castShadow = false;
+  model.add(badge);
+}
 
 function smoothstep(edge0, edge1, value) {
   const t = Math.max(0, Math.min(1, (value - edge0) / (edge1 - edge0)));
@@ -12,9 +165,9 @@ function smoothstep(edge0, edge1, value) {
 
 export function createRealDealer() {
   const group = new THREE.Group();
-  group.position.set(1.0, -0.35, -3.55);
+  group.position.set(1.0, -0.45, -3.55);
   group.rotation.y = -0.24;
-  group.scale.setScalar(1.55);
+  group.scale.setScalar(1.95);
 
   const ballMaterial = new THREE.MeshStandardMaterial({
     color: 0xfff8e8,
@@ -31,16 +184,17 @@ export function createRealDealer() {
   let basePositions = null;
   let baseNormals = null;
   let armVertices = null;
-  let currentQuat = IDENTITY.clone();
+  let currentQuat = new THREE.Quaternion();
+  let lastShoulderX = null;
+  let lastShoulderOut = null;
 
-  function setPoseForMesh(quaternion) {
+  function setPoseForMesh() {
     if (!mesh || !armVertices) return;
-    currentQuat.copy(quaternion);
     const positions = mesh.geometry.attributes.position;
     const normals = mesh.geometry.attributes.normal;
     const posArray = positions.array;
     const normArray = normals.array;
-    const q = quaternion;
+    const q = currentQuat;
     const qx = q.x;
     const qy = q.y;
     const qz = q.z;
@@ -103,10 +257,11 @@ export function createRealDealer() {
   }
 
   function setArmPose(shoulderX, shoulderOut) {
-    const quaternion = new THREE.Quaternion().setFromEuler(
-      new THREE.Euler(shoulderX, 0, shoulderOut, 'XYZ'),
-    );
-    setPoseForMesh(quaternion);
+    if (lastShoulderX === shoulderX && lastShoulderOut === shoulderOut) return;
+    lastShoulderX = shoulderX;
+    lastShoulderOut = shoulderOut;
+    currentQuat.setFromEuler(new THREE.Euler(shoulderX, 0, shoulderOut, 'XYZ'));
+    setPoseForMesh();
   }
 
   const loader = new GLTFLoader();
@@ -154,8 +309,9 @@ export function createRealDealer() {
         }
 
         model.add(ballProp);
+        addCasinoVest(model);
         group.add(model);
-        setPoseForMesh(currentQuat);
+        setPoseForMesh();
         resolve();
       },
       undefined,
@@ -168,6 +324,6 @@ export function createRealDealer() {
     ballProp,
     loaded,
     setArmPose,
-    baseY: -0.35,
+    baseY: -0.45,
   };
 }

@@ -1,4 +1,5 @@
 import * as THREE from './vendor/three.module.min.js';
+import { mergeGeometries } from './vendor/loaders/BufferGeometryUtils.js';
 import { createRealDealer } from './dealer-glb.js';
 import { DEFAULT_WHEEL_OMEGA, simulateThrow } from './physics.js';
 
@@ -324,7 +325,6 @@ export class RouletteWheel {
     this.bindEvents();
     this.resize();
 
-    this.clock = new THREE.Clock();
     this.lastFrameTime = performance.now();
     this.animate = this.animate.bind(this);
     this.renderer.setAnimationLoop(this.animate);
@@ -366,10 +366,10 @@ export class RouletteWheel {
     const wheelLight = new THREE.PointLight(0xffe7bd, 28, 8, 2);
     wheelLight.position.set(0.2, 4.2, 1.4);
     scene.add(wheelLight);
-    const dealerLight = new THREE.PointLight(0xffe2ba, 5.5, 6, 2);
-    dealerLight.position.set(0.95, 1.55, -2.25);
+    const dealerLight = new THREE.PointLight(0xffe2ba, 8.5, 6, 2);
+    dealerLight.position.set(0.95, 1.6, -2.25);
     scene.add(dealerLight);
-    const dealerRim = new THREE.PointLight(0xffb16b, 8, 6, 2);
+    const dealerRim = new THREE.PointLight(0xffb16b, 12, 6, 2);
     dealerRim.position.set(1.65, 2.35, -4.6);
     scene.add(dealerRim);
     const dealerBackdrop = new THREE.Sprite(
@@ -377,7 +377,7 @@ export class RouletteWheel {
         map: makeGlowTexture(),
         color: 0xb86128,
         transparent: true,
-        opacity: 0.26,
+        opacity: 0.30,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       }),
@@ -488,12 +488,14 @@ export class RouletteWheel {
       emissiveIntensity: 0.55,
       envMapIntensity: 1.6,
     });
+    const deflectors = new THREE.InstancedMesh(
+      new THREE.OctahedronGeometry(0.064, 0),
+      deflectorMaterial,
+      8,
+    );
     for (let i = 0; i < 8; i += 1) {
-      const deflector = new THREE.Mesh(
-        new THREE.OctahedronGeometry(0.064, 0),
-        deflectorMaterial,
-      );
       const angle = i * (Math.PI / 4);
+      const deflector = new THREE.Object3D();
       deflector.position.set(
         Math.cos(angle) * 1.62,
         0.222,
@@ -501,9 +503,12 @@ export class RouletteWheel {
       );
       deflector.scale.set(0.85, 1.35, 0.85);
       deflector.rotation.y = angle;
-      deflector.castShadow = true;
-      scene.add(deflector);
+      deflector.updateMatrix();
+      deflectors.setMatrixAt(i, deflector.matrix);
     }
+    deflectors.instanceMatrix.needsUpdate = true;
+    deflectors.castShadow = true;
+    scene.add(deflectors);
 
     const trackMat = new THREE.MeshStandardMaterial({
       map: woodTexture,
@@ -526,43 +531,21 @@ export class RouletteWheel {
     const labelTextures = new Map();
     const labelGeometrySingle = new THREE.PlaneGeometry(0.25, 0.155);
     const labelGeometryDouble = new THREE.PlaneGeometry(0.31, 0.155);
+    const sectorMaterials = {
+      red: new THREE.MeshStandardMaterial({ color: 0xa9112b, roughness: 0.44, metalness: 0.04, side: THREE.DoubleSide }),
+      green: new THREE.MeshStandardMaterial({ color: 0x0a6b44, roughness: 0.5, metalness: 0.04, side: THREE.DoubleSide }),
+      black: new THREE.MeshStandardMaterial({ color: 0x151719, roughness: 0.5, metalness: 0.04, side: THREE.DoubleSide }),
+    };
+    const sectorGeometries = { red: [], green: [], black: [] };
 
     for (let i = 0; i < WHEEL_NUMBERS.length; i += 1) {
       const label = WHEEL_NUMBERS[i];
       const colorName = colorForNumber(label);
       const start = -Math.PI / 2 + i * POCKET_STEP;
       const end = start + POCKET_STEP;
-      const color = colorName === 'red'
-        ? 0xa9112b
-        : colorName === 'green'
-          ? 0x0a6b44
-          : 0x151719;
-
-      const sector = new THREE.Mesh(
+      sectorGeometries[colorName].push(
         makeSectorGeometry(POCKET_INNER, POCKET_OUTER, start, end),
-        new THREE.MeshStandardMaterial({
-          color,
-          roughness: colorName === 'red' ? 0.44 : 0.5,
-          metalness: 0.04,
-          side: THREE.DoubleSide,
-        }),
       );
-      sector.position.y = sectorY;
-      sector.receiveShadow = true;
-      this.wheelGroup.add(sector);
-
-      const dividerAngle = start;
-      const divider = new THREE.Mesh(
-        new THREE.BoxGeometry(POCKET_OUTER - POCKET_INNER, 0.055, 0.024),
-        gold,
-      );
-      divider.position.set(
-        Math.cos(dividerAngle) * ((POCKET_INNER + POCKET_OUTER) / 2),
-        0.205,
-        Math.sin(dividerAngle) * ((POCKET_INNER + POCKET_OUTER) / 2),
-      );
-      divider.rotation.y = -dividerAngle;
-      this.wheelGroup.add(divider);
 
       let texture = labelTextures.get(label);
       if (!texture) {
@@ -590,6 +573,42 @@ export class RouletteWheel {
       labelMesh.renderOrder = 2;
       this.wheelGroup.add(labelMesh);
     }
+
+    for (const colorName of ['red', 'green', 'black']) {
+      const geometries = sectorGeometries[colorName];
+      if (!geometries.length) continue;
+      const merged = mergeGeometries(geometries, false);
+      const sectorMesh = new THREE.Mesh(merged, sectorMaterials[colorName]);
+      sectorMesh.position.y = sectorY;
+      sectorMesh.receiveShadow = true;
+      this.wheelGroup.add(sectorMesh);
+      geometries.forEach((geometry) => geometry.dispose());
+    }
+
+    const dividerGeometry = new THREE.BoxGeometry(
+      POCKET_OUTER - POCKET_INNER,
+      0.055,
+      0.024,
+    );
+    const dividers = new THREE.InstancedMesh(
+      dividerGeometry,
+      gold,
+      WHEEL_NUMBERS.length,
+    );
+    const dividerDummy = new THREE.Object3D();
+    for (let i = 0; i < WHEEL_NUMBERS.length; i += 1) {
+      const dividerAngle = -Math.PI / 2 + i * POCKET_STEP;
+      dividerDummy.position.set(
+        Math.cos(dividerAngle) * ((POCKET_INNER + POCKET_OUTER) / 2),
+        0.205,
+        Math.sin(dividerAngle) * ((POCKET_INNER + POCKET_OUTER) / 2),
+      );
+      dividerDummy.rotation.set(0, -dividerAngle, 0);
+      dividerDummy.updateMatrix();
+      dividers.setMatrixAt(i, dividerDummy.matrix);
+    }
+    dividers.instanceMatrix.needsUpdate = true;
+    this.wheelGroup.add(dividers);
 
     const rail = new THREE.Mesh(
       new THREE.TorusGeometry(POCKET_INNER, 0.024, 12, 160),
@@ -688,6 +707,9 @@ export class RouletteWheel {
 
     this.dealer = createRealDealer();
     scene.add(this.dealer.group);
+    this.dealer.loaded.catch((error) => {
+      console.error('Dealer model failed to load:', error);
+    });
 
     const glow = new THREE.Sprite(
       new THREE.SpriteMaterial({
@@ -766,7 +788,7 @@ export class RouletteWheel {
     });
   }
 
-  updateThrow(now, delta) {
+  updateThrow(now) {
     const state = this.throwState;
     if (!state) return;
     const rawElapsed = (now - state.startTime) / 1000;
@@ -828,7 +850,6 @@ export class RouletteWheel {
     const dealer = this.dealer;
     if (!dealer) return;
     const restShoulder = -0.30;
-    const restElbow = -0.58;
     const restOut = 0.12;
 
     if (this.dealerThrowStart === null) {
@@ -840,23 +861,19 @@ export class RouletteWheel {
     const release = this.dealerReleaseDelay || 0;
     let shoulderX;
     let shoulderOut;
-    let elbowX;
 
     if (d < release) {
       const k = easeInOutCubic(Math.min(1, d / Math.max(0.05, release)));
       shoulderX = restShoulder + (-0.42 - restShoulder) * k;
       shoulderOut = restOut + (2.55 - restOut) * k;
-      elbowX = restElbow + (-1.50 - restElbow) * k;
     } else if (d < release + 0.30) {
       const k = easeOutCubic((d - release) / 0.30);
       shoulderX = -0.42 + (-1.00 + 0.42) * k;
       shoulderOut = 2.55 + (-0.75 - 2.55) * k;
-      elbowX = -1.50 + (-0.10 + 1.50) * k;
     } else {
       const k = easeInOutCubic(Math.min(1, (d - release - 0.30) / 0.65));
       shoulderX = -1.00 + (restShoulder + 1.00) * k;
       shoulderOut = -0.75 + (restOut + 0.75) * k;
-      elbowX = -0.10 + (restElbow + 0.10) * k;
     }
 
     dealer.setArmPose(shoulderX, shoulderOut);
@@ -877,7 +894,7 @@ export class RouletteWheel {
     this.lastFrameTime = now;
     this.idleTime += delta;
     if (this.throwState) {
-      this.updateThrow(now, delta);
+      this.updateThrow(now);
     } else {
       this.wheelGroup.rotation.y += this.wheelOmega * delta;
       if (this.ballRestLocalAngle !== null) {
