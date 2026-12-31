@@ -676,7 +676,6 @@ export class RouletteWheel {
         durationSeconds: trajectory.duration,
         startRotation,
         eventIndex: 0,
-        hop: 0,
         resolve,
         reject,
       };
@@ -693,23 +692,17 @@ export class RouletteWheel {
 
     const sample = state.trajectory.sampleAt(t);
     if (sample) {
-      state.hop *= Math.exp(-15 * delta);
       while (
         state.eventIndex < state.trajectory.events.length
         && state.trajectory.events[state.eventIndex].t <= t
       ) {
         const event = state.trajectory.events[state.eventIndex];
-        if (event.kind === 'fret') {
-          state.hop = Math.max(state.hop, 0.65 + event.intensity * 0.35);
-        }
         this.onTick(event.intensity);
         state.eventIndex += 1;
       }
-      const onOuterTrack = sample.r > BALL_TRACK_RADIUS - 0.015;
-      const y = BALL_REST_Y + (onOuterTrack ? 0.012 : 0) + state.hop * 0.045;
       this.ball.position.set(
         Math.cos(sample.theta) * sample.r,
-        y,
+        BALL_REST_Y + (sample.height ?? 0),
         Math.sin(sample.theta) * sample.r,
       );
       this.ball.rotation.x = sample.theta * 2.4;

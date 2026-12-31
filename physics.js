@@ -35,6 +35,7 @@ function sampleAt(samples, time) {
     t: time,
     theta: a.theta + (b.theta - a.theta) * k,
     r: a.r + (b.r - a.r) * k,
+    height: (a.height ?? 0) + ((b.height ?? 0) - (a.height ?? 0)) * k,
   };
 }
 
@@ -65,12 +66,18 @@ export function simulateThrow(options = {}) {
   const restitution = 0.78;
   const settleStiffness = 52;
   const settleDamping = 10;
+  const gravity = 6.5;
+  const floorRestitution = 0.48;
+  const fretClearance = 0.06;
+  const bounceImpulse = 1.15 + rng() * 0.16;
 
   let t = 0;
   let theta = launchAngle;
   let omega = launchSpeed; // positive world angle, opposite the rotor's -wheelOmega
   let r = trackRadius;
   let vr = 0;
+  let height = 0.012;
+  let vy = 0;
   let phase = 'track';
   let u = omega + wheelOmega; // ball speed relative to the turning wheel
   let finalIndex = null;
@@ -85,7 +92,7 @@ export function simulateThrow(options = {}) {
 
   function pushSample(force = false) {
     if (!force && sampleAccumulator < sampleStep) return;
-    samples.push({ t, theta, r });
+    samples.push({ t, theta, r, height });
     if (force) sampleAccumulator = 0;
     else sampleAccumulator -= sampleStep;
   }
@@ -112,6 +119,8 @@ export function simulateThrow(options = {}) {
       if (r <= restRadius) {
         r = restRadius;
         vr = 0;
+        height = 0;
+        vy = bounceImpulse;
         phase = 'pocket';
       }
     } else if (phase === 'pocket') {
@@ -119,9 +128,18 @@ export function simulateThrow(options = {}) {
       u *= Math.exp(-pocketFriction * dt);
       omega = u - wheelOmega;
       theta += omega * dt;
-      if (Math.abs(u) < 0.65) phase = 'settle';
+      vy -= gravity * dt;
+      height += vy * dt;
+      if (height <= 0) {
+        height = 0;
+        if (vy < -0.18) vy = -vy * floorRestitution;
+        else vy = 0;
+      }
+      if (Math.abs(u) < 0.65 && height <= 0.002) phase = 'settle';
     } else if (phase === 'settle') {
       r = restRadius;
+      height = 0;
+      vy = 0;
       const wheelRotation = startWheelRotation + wheelOmega * t;
       const localAngle = theta + wheelRotation;
       const index = pocketIndex(localAngle, step);
@@ -164,8 +182,15 @@ export function simulateThrow(options = {}) {
     const localAngle = theta + wheelRotation;
     const index = pocketIndex(localAngle, step);
     const inPocketRing = r <= 1.505;
+    const canHitFret = height < fretClearance;
 
-    if (inPocketRing && phase !== 'settle' && index !== lastIndex && Math.abs(u) > 0.06) {
+    if (
+      inPocketRing
+      && phase === 'pocket'
+      && canHitFret
+      && index !== lastIndex
+      && Math.abs(u) > 0.06
+    ) {
       const impact = Math.min(1, Math.max(0.22, Math.abs(u) / 8.5));
       events.push({ t, intensity: impact, kind: 'fret' });
       const forward = index === (lastIndex + 1) % POCKET_COUNT;
