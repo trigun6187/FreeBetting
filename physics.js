@@ -5,7 +5,7 @@
 const TAU = Math.PI * 2;
 const POCKET_COUNT = 38;
 
-export const DEFAULT_WHEEL_OMEGA = 0.72;
+export const DEFAULT_WHEEL_OMEGA = 2.5;
 
 function mod(value, divisor) {
   return ((value % divisor) + divisor) % divisor;
