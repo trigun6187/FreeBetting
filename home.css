@@ -302,6 +302,96 @@ main {
   text-shadow: 0 0 18px rgba(247, 220, 155, 0.28);
 }
 
+.blackjack-art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(10px, 1.8vw, 20px);
+  background:
+    radial-gradient(circle at 50% 48%, rgba(223, 188, 109, 0.18), transparent 54%),
+    radial-gradient(circle at 50% 50%, #0a3b2b 0%, #07261d 48%, #040706 78%);
+}
+
+.art-card {
+  position: relative;
+  width: clamp(64px, 8vw, 92px);
+  aspect-ratio: 5 / 7;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  border: 1px solid rgba(30, 25, 15, 0.4);
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.85), transparent 38%),
+    #f8f3e7;
+  color: #17130c;
+  font-family: 'Bodoni Moda', Georgia, serif;
+  box-shadow: 0 14px 28px rgba(0, 0, 0, 0.46);
+  line-height: 0.86;
+}
+
+.art-card:first-child { transform: rotate(-8deg) translateY(5px); }
+.art-card:nth-child(2) { transform: rotate(7deg) translateY(-4px); }
+.art-card.red { color: #b32036; }
+.art-card b { font-size: clamp(27px, 3.6vw, 38px); font-weight: 700; }
+.art-card i { font-style: normal; font-family: Georgia, serif; font-size: clamp(22px, 3vw, 32px); }
+
+.art-chip {
+  position: absolute;
+  right: clamp(26px, 8vw, 88px);
+  bottom: clamp(24px, 4vw, 44px);
+  width: clamp(42px, 5vw, 58px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 5px dashed rgba(247, 220, 155, 0.78);
+  background:
+    radial-gradient(circle at 50% 50%, #d6a84c 0 34%, transparent 35%),
+    repeating-conic-gradient(#8e1427 0 12deg, #f7dc9b 12deg 24deg);
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.4);
+}
+
+.poker-art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(5px, 1vw, 10px);
+  padding: 20px clamp(14px, 3vw, 28px);
+  background:
+    radial-gradient(circle at 50% 46%, rgba(43, 125, 90, 0.48), transparent 60%),
+    radial-gradient(circle at 50% 50%, #0d4d38 0%, #082a20 54%, #04140f 100%);
+}
+
+.pk-art-card {
+  width: clamp(38px, 5.3vw, 60px);
+  aspect-ratio: 5 / 7;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 7px;
+  border: 1px solid rgba(30, 25, 15, 0.35);
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.85), transparent 38%),
+    #f8f3e7;
+  color: #17130c;
+  font-family: 'Bodoni Moda', Georgia, serif;
+  font-size: clamp(17px, 2.2vw, 24px);
+  font-weight: 700;
+  line-height: 0.9;
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.4);
+}
+
+.pk-art-card i {
+  font-style: normal;
+  font-family: Georgia, serif;
+  font-size: 0.82em;
+}
+
+.pk-art-card.red { color: #b32036; }
+.pk-art-card:nth-child(2) { transform: translateY(-7px); }
+.pk-art-card:nth-child(4) { transform: translateY(7px); }
+
 .game-copy {
   display: flex;
   flex-direction: column;

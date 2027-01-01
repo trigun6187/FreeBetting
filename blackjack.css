@@ -1,0 +1,153 @@
+.bj-felt {
+  min-height: 450px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: clamp(20px, 4vw, 34px) 14px;
+  text-align: center;
+}
+
+.bj-side {
+  --card-w: clamp(56px, 9vw, 76px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  min-height: 132px;
+}
+
+.bj-player {
+  --card-w: clamp(62px, 10vw, 84px);
+}
+
+.bj-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.bj-label strong {
+  min-width: 38px;
+  padding: 3px 9px;
+  border: 1px solid rgba(223, 188, 109, 0.32);
+  border-radius: 999px;
+  background: rgba(3, 16, 11, 0.56);
+  color: var(--gold-bright);
+  font-family: 'Bodoni Moda', Georgia, serif;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1;
+}
+
+.bj-side .card-row {
+  min-height: calc(var(--card-w) * 1.45);
+}
+
+.bj-mid {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 64px;
+}
+
+.bj-table-note {
+  transition: opacity 0.2s ease;
+  padding: 6px 13px;
+  border: 1px solid rgba(223, 188, 109, 0.24);
+  border-radius: 999px;
+  color: rgba(247, 220, 155, 0.78);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.bj-felt.resulting .bj-table-note { opacity: 0; }
+
+.bj-result {
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--gold-bright);
+  font-family: 'Bodoni Moda', Georgia, serif;
+  font-size: clamp(34px, 7vw, 62px);
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  text-shadow: 0 2px 28px rgba(0, 0, 0, 0.7);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.bj-result.show {
+  animation: bj-result-pop 1.4s ease both;
+}
+
+@keyframes bj-result-pop {
+  0% { opacity: 0; transform: scale(0.7); }
+  16% { opacity: 1; transform: scale(1.08); }
+  30% { transform: scale(1); }
+  78% { opacity: 1; }
+  100% { opacity: 0; transform: scale(1.06); }
+}
+
+.playing-card.face-down {
+  box-shadow:
+    0 8px 16px rgba(0, 0, 0, 0.4),
+    inset 0 0 0 1px rgba(247, 220, 155, 0.06);
+}
+
+@media (max-width: 700px) {
+  .bj-felt {
+    min-height: 414px;
+    padding: 18px 8px;
+  }
+
+  .bj-side {
+    --card-w: 56px;
+    min-height: 114px;
+  }
+
+  .bj-player {
+    --card-w: 62px;
+  }
+
+  .bj-side .card-row {
+    gap: 6px;
+  }
+
+  .playing-card {
+    border-radius: 7px;
+  }
+
+  .pc-corner {
+    top: 4px;
+    left: 4px;
+  }
+
+  .pc-br {
+    left: auto;
+    right: 4px;
+    bottom: 4px;
+  }
+}
+
+@media (max-width: 380px) {
+  .bj-side {
+    --card-w: 50px;
+  }
+
+  .bj-player {
+    --card-w: 56px;
+  }
+}

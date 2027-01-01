@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#040706">
+  <title>Texas Hold'em | FreeBetting</title>
+  <meta name="description" content="Play-money heads-up Texas Hold'em against Viper. $1/$2 blinds, no limit.">
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="./assets/fonts/BodoniModa.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./assets/fonts/Manrope.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./table.css">
+  <link rel="stylesheet" href="./poker.css">
+</head>
+<body>
+  <header class="table-header">
+    <a class="table-brand" href="./" aria-label="FreeBetting home">
+      <span class="table-brand-mark" aria-hidden="true">FB</span>
+      <span class="table-brand-copy">
+        <span>FreeBetting</span>
+        <strong>Texas Hold'em</strong>
+      </span>
+    </a>
+    <div class="table-header-actions">
+      <button class="icon-button" id="soundButton" type="button" aria-pressed="true">Sound</button>
+      <button class="icon-button" id="resetBankroll" type="button">Reset</button>
+    </div>
+  </header>
+
+  <main class="table-main">
+    <section class="table-intro">
+      <p class="table-eyebrow">Heads-up no-limit</p>
+      <h1>Texas Hold'em</h1>
+      <p>You against Viper. $1/$2 blinds, four betting streets, best five-card hand wins.</p>
+    </section>
+
+    <section class="table-shell" aria-label="Texas Hold'em table">
+      <div class="table-meta">
+        <div class="meta-cell"><span>Balance</span><strong id="bankroll">$1,000</strong></div>
+        <div class="meta-cell"><span>Pot</span><strong id="potMeta">$0</strong></div>
+        <div class="meta-cell right"><span>Street</span><strong id="streetMeta">—</strong></div>
+      </div>
+
+      <div class="felt pk-felt">
+        <div class="pk-seat pk-seat-bot">
+          <div class="pk-seat-head">
+            <span class="pk-btn-mark" id="botButton" hidden>D</span>
+            <div class="pk-name"><strong>Viper</strong><small id="botStack">$500</small></div>
+          </div>
+          <div class="pk-bet" id="botBet" hidden></div>
+          <div class="card-row" id="botCards" aria-live="polite"></div>
+        </div>
+
+        <div class="pk-board-wrap">
+          <div class="pk-pot"><span>Pot</span><strong id="potValue">$0</strong></div>
+          <div class="card-row pk-board" id="boardCards" aria-live="polite"></div>
+          <div class="pk-street" id="streetLabel">Preflop</div>
+        </div>
+
+        <div class="pk-seat pk-seat-player">
+          <div class="card-row" id="playerCards" aria-live="polite"></div>
+          <div class="pk-bet" id="playerBet" hidden></div>
+          <div class="pk-seat-head">
+            <div class="pk-name"><strong>You</strong><small id="playerStack">$1,000</small></div>
+            <span class="pk-btn-mark" id="playerButton" hidden>D</span>
+          </div>
+        </div>
+      </div>
+      <div class="pk-result" id="pkResult" aria-hidden="true"></div>
+
+      <p class="status-line"><span class="status-dot"></span><span id="pkStatus">Deal to start a hand.</span></p>
+
+      <div class="control-deck">
+        <div id="dealWrap">
+          <button class="action-btn pk-deal" id="dealButton" type="button">Deal Hand</button>
+        </div>
+
+        <div class="pk-action-wrap" id="actionWrap" hidden>
+          <div class="action-row pk-actions">
+            <button class="action-btn danger" id="foldButton" type="button">Fold</button>
+            <button class="action-btn" id="callButton" type="button">Check</button>
+            <button class="action-btn secondary" id="raiseButton" type="button">Raise</button>
+          </div>
+          <div class="pk-raise-row">
+            <div class="pk-raise-head"><span>Raise to</span><strong id="raiseValue">$4</strong></div>
+            <input class="pk-range" id="raiseSlider" type="range" min="4" max="20" value="4" step="1" aria-label="Raise amount">
+            <div class="pk-quick-row">
+              <button class="quick-btn" id="minRaise" type="button">Min</button>
+              <button class="quick-btn" id="halfPot" type="button">Half pot</button>
+              <button class="quick-btn" id="potRaise" type="button">Pot</button>
+            </div>
+          </div>
+        </div>
+
+        <p class="table-caption"><span><strong>Blinds</strong> $1 / $2</span><span>Play money only. No real-money wagering.</span></p>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="./poker.js"></script>
+</body>
+</html>

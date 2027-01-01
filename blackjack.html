@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#040706">
+  <title>21 Blackjack | FreeBetting</title>
+  <meta name="description" content="Play-money 21 blackjack with a six-deck shoe. Dealer stands on all 17s.">
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="./assets/fonts/BodoniModa.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./assets/fonts/Manrope.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./table.css">
+  <link rel="stylesheet" href="./blackjack.css">
+</head>
+<body>
+  <header class="table-header">
+    <a class="table-brand" href="./" aria-label="FreeBetting home">
+      <span class="table-brand-mark" aria-hidden="true">FB</span>
+      <span class="table-brand-copy">
+        <span>FreeBetting</span>
+        <strong>21 Blackjack</strong>
+      </span>
+    </a>
+    <div class="table-header-actions">
+      <button class="icon-button" id="soundButton" type="button" aria-pressed="true">Sound</button>
+      <button class="icon-button" id="resetBankroll" type="button">Reset</button>
+    </div>
+  </header>
+
+  <main class="table-main">
+    <section class="table-intro">
+      <p class="table-eyebrow">Table game</p>
+      <h1>21 Blackjack</h1>
+      <p>Six-deck shoe. Dealer stands on all 17s. Blackjack pays 3 to 2.</p>
+    </section>
+
+    <section class="table-shell" aria-label="Blackjack table">
+      <div class="table-meta">
+        <div class="meta-cell"><span>Balance</span><strong id="bankroll">$1,000</strong></div>
+        <div class="meta-cell"><span>Wager</span><strong id="betDisplay">$25</strong></div>
+        <div class="meta-cell right"><span>Hand</span><strong id="handDisplay">—</strong></div>
+      </div>
+
+      <div class="felt bj-felt">
+        <div class="bj-side bj-dealer">
+          <div class="bj-label"><span>Dealer</span><strong id="dealerScore">—</strong></div>
+          <div class="card-row" id="dealerCards" aria-live="polite"></div>
+        </div>
+
+        <div class="bj-mid">
+          <span class="bj-table-note">Blackjack pays 3 to 2</span>
+          <div class="bj-result" id="resultBanner" aria-hidden="true"></div>
+        </div>
+
+        <div class="bj-side bj-player">
+          <div class="card-row" id="playerCards" aria-live="polite"></div>
+          <div class="bj-label"><span>Player</span><strong id="playerScore">—</strong></div>
+        </div>
+      </div>
+
+      <p class="status-line"><span class="status-dot"></span><span id="statusText">Place your bet and deal.</span></p>
+
+      <div class="control-deck">
+        <div class="chip-row" id="chipRow" aria-label="Choose a bet">
+          <button class="chip-btn selected" type="button" data-bet="5">$5</button>
+          <button class="chip-btn" type="button" data-bet="10">$10</button>
+          <button class="chip-btn" type="button" data-bet="25">$25</button>
+          <button class="chip-btn" type="button" data-bet="50">$50</button>
+          <button class="chip-btn" type="button" data-bet="100">$100</button>
+        </div>
+        <div class="action-row">
+          <button class="action-btn" id="dealButton" type="button">Deal</button>
+          <button class="action-btn" id="hitButton" type="button" disabled>Hit</button>
+          <button class="action-btn secondary" id="standButton" type="button" disabled>Stand</button>
+          <button class="action-btn secondary" id="doubleButton" type="button" disabled>Double</button>
+        </div>
+        <p class="table-caption"><span><strong>Double</strong> on any first two cards.</span><span>Play money only.</span></p>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="./blackjack.js"></script>
+</body>
+</html>
