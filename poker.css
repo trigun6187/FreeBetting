@@ -125,6 +125,108 @@
   width: var(--card-w);
 }
 
+.pk-coach {
+  margin: 0 clamp(12px, 2vw, 18px) 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(4, 14, 10, 0.55);
+  text-align: left;
+}
+
+.pk-coach-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.pk-coach-label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pk-coach-kicker {
+  color: var(--gold);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.pk-coach-tier {
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.pk-coach-toggle {
+  min-height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: rgba(8, 16, 12, 0.8);
+  color: var(--gold-bright);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.pk-coach-toggle[aria-pressed="true"] {
+  background: rgba(44, 38, 18, 0.8);
+}
+
+.pk-coach-body {
+  margin-top: 8px;
+}
+
+.pk-coach-body strong {
+  display: block;
+  color: var(--cream);
+  font-family: 'Bodoni Moda', Georgia, serif;
+  font-size: clamp(17px, 2.4vw, 22px);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.pk-coach-body p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.pk-coach[data-tier="premium"] .pk-coach-tier,
+.pk-coach[data-tier="strong"] .pk-coach-tier {
+  border-color: rgba(98, 211, 160, 0.5);
+  color: var(--green);
+}
+
+.pk-coach[data-tier="playable"] .pk-coach-tier,
+.pk-coach[data-tier="good"] .pk-coach-tier {
+  border-color: var(--line-strong);
+  color: var(--gold-bright);
+}
+
+.pk-coach[data-tier="draw"] .pk-coach-tier {
+  border-color: rgba(160, 190, 255, 0.45);
+  color: #b9cdf5;
+}
+
+.pk-coach[data-tier="weak"] .pk-coach-tier {
+  border-color: rgba(240, 182, 187, 0.35);
+  color: #e2aeb2;
+}
+
 .pk-result {
   display: grid;
   place-items: center;

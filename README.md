@@ -15,7 +15,7 @@ A play-money browser arcade built for GitHub Pages. The home page offers Vegas R
 - Undo, clear and rebet controls
 - Results history and persisted play balance
 - 21 Blackjack: six-deck shoe, dealer stands on all 17s, blackjack pays 3 to 2, hit/stand/double, card animations
-- Texas Hold'em: heads-up no-limit against Viper, $1/$2 blinds, four betting streets, hand evaluator, bot decisions, fold/call/raise with raise slider
+- Texas Hold'em: heads-up no-limit against Viper, $1/$2 blinds, four betting streets, hand evaluator, bot decisions, fold/call/raise with raise slider, and a toggleable Hand Coach that reads your cards and draws
 - Mobile layout: the full betting board fits the phone width with no sideways scroll, compact HUD, large controls and a shorter wheel stage
 
 ## Run locally

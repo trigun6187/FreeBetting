@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createDeck, shuffle, rankValue } from '../cards.js';
 import { handValue, isBlackjack, dealerShouldHit, settleHand } from '../blackjack-engine.js';
-import { evaluateHand, compareScores, compareHands } from '../poker-engine.js';
+import { evaluateHand, compareScores, compareHands, analyzeHand, findDraws } from '../poker-engine.js';
 
 const card = (rank, suit) => ({ rank, suit });
 const deck = createDeck(2);
@@ -66,5 +66,39 @@ assert.ok(compareHands(
   [card('A', 's'), card('A', 'h'), card('A', 'd'), card('K', 'c'), card('2', 's')],
   [card('K', 's'), card('K', 'h'), card('K', 'd'), card('A', 'c'), card('2', 's')],
 ) > 0);
+
+// Hand coach
+const coachAA = analyzeHand([card('A', 's'), card('A', 'h')], []);
+assert.equal(coachAA.tier, 'premium');
+assert.equal(coachAA.title, 'Pocket Aces');
+const coachWeak = analyzeHand([card('7', 's'), card('2', 'h')], []);
+assert.equal(coachWeak.tier, 'weak');
+assert.match(coachWeak.title, /7♠ 2♥ offsuit/);
+
+const coachPair = analyzeHand([card('A', 's'), card('K', 'h')], [card('A', 'd'), card('7', 'c'), card('2', 's')]);
+assert.equal(coachPair.tier, 'good');
+assert.equal(coachPair.title, 'Pair of Aces');
+
+const coachFlushDraw = analyzeHand([card('A', 'h'), card('K', 'h')], [card('Q', 'h'), card('7', 'h'), card('2', 'c')]);
+assert.equal(coachFlushDraw.tier, 'draw');
+assert.deepEqual(findDraws([card('A', 'h'), card('K', 'h')], [card('Q', 'h'), card('7', 'h'), card('2', 'c')]), ['flush draw']);
+assert.match(coachFlushDraw.text, /flush draw/);
+
+const coachOpenEnded = analyzeHand([card('9', 's'), card('8', 'h')], [card('7', 'd'), card('6', 'c'), card('2', 's')]);
+assert.equal(coachOpenEnded.tier, 'draw');
+assert.deepEqual(findDraws([card('9', 's'), card('8', 'h')], [card('7', 'd'), card('6', 'c'), card('2', 's')]), ['open-ended straight draw']);
+
+const coachGutshot = findDraws([card('9', 's'), card('8', 'h')], [card('7', 'd'), card('5', 'c'), card('2', 's')]);
+assert.deepEqual(coachGutshot, ['straight draw']);
+
+const coachCombined = analyzeHand([card('9', 'h'), card('8', 'h')], [card('7', 'h'), card('6', 'h'), card('2', 'c')]);
+assert.equal(coachCombined.tier, 'draw');
+assert.match(coachCombined.text, /flush draw/);
+assert.match(coachCombined.text, /open-ended straight draw/);
+
+const madeFlush = analyzeHand([card('A', 'h'), card('K', 'h')], [card('9', 'h'), card('7', 'h'), card('2', 'h')]);
+assert.equal(madeFlush.tier, 'strong');
+assert.equal(madeFlush.title, 'Flush, Aces high');
+assert.deepEqual(findDraws([card('A', 'h'), card('K', 'h')], [card('9', 'h'), card('7', 'h'), card('2', 'h')]), []);
 
 console.log('card game tests passed');

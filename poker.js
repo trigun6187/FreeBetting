@@ -1,5 +1,5 @@
 import { createDeck, makeCard, shuffle } from './cards.js';
-import { compareScores, evaluateHand, postflopStrength, preflopStrength } from './poker-engine.js';
+import { compareScores, evaluateHand, postflopStrength, preflopStrength, analyzeHand } from './poker-engine.js';
 import { formatMoney, loadBankroll, saveBankroll } from './bankroll.js';
 import { CasinoAudio } from './audio.js';
 
@@ -24,6 +24,12 @@ const el = {
   playerButton: document.getElementById('playerButton'),
   botButton: document.getElementById('botButton'),
   result: document.getElementById('pkResult'),
+  coachPanel: document.getElementById('coachPanel'),
+  coachTier: document.getElementById('coachTier'),
+  coachTitle: document.getElementById('coachTitle'),
+  coachText: document.getElementById('coachText'),
+  coachToggle: document.getElementById('coachToggle'),
+  coachBody: document.getElementById('coachBody'),
   status: document.getElementById('pkStatus'),
   dealWrap: document.getElementById('dealWrap'),
   actionWrap: document.getElementById('actionWrap'),
@@ -61,6 +67,16 @@ let revealBot = false;
 let pendingHuman = null;
 let resultTimer = null;
 let soundOn = true;
+let coachOn = true;
+const COACH_TIER_LABELS = {
+  idle: 'Ready',
+  premium: 'Premium',
+  strong: 'Strong',
+  playable: 'Playable',
+  good: 'Good',
+  draw: 'Drawing',
+  weak: 'Weak',
+};
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -147,6 +163,21 @@ function configureHumanControls() {
   el.raiseValue.textContent = formatMoney(minTo);
 }
 
+function updateCoach() {
+  if (!coachOn) {
+    el.coachPanel.dataset.tier = 'idle';
+    el.coachTier.textContent = 'Off';
+    el.coachBody.hidden = true;
+    return;
+  }
+  el.coachBody.hidden = false;
+  const advice = analyzeHand(hole[0], board);
+  el.coachPanel.dataset.tier = advice.tier;
+  el.coachTier.textContent = COACH_TIER_LABELS[advice.tier] || 'Ready';
+  el.coachTitle.textContent = advice.title;
+  el.coachText.textContent = advice.text;
+}
+
 function updateUI() {
   el.bankroll.textContent = formatMoney(stacks[0]);
   el.potMeta.textContent = formatMoney(pot);
@@ -172,6 +203,7 @@ function updateUI() {
   el.reset.disabled = phase === 'human' || phase === 'bot' || phase === 'betting' || phase === 'dealing';
 
   if (phase === 'human') configureHumanControls();
+  updateCoach();
 }
 
 function setPhase(next) {
@@ -568,6 +600,12 @@ el.potRaise.addEventListener('click', () => setSliderValue(Number(el.raiseSlider
 el.reset.addEventListener('click', () => {
   audio.click();
   resetGame();
+});
+el.coachToggle.addEventListener('click', () => {
+  coachOn = !coachOn;
+  el.coachToggle.setAttribute('aria-pressed', String(coachOn));
+  el.coachToggle.textContent = coachOn ? 'On' : 'Off';
+  updateCoach();
 });
 el.sound.addEventListener('click', () => {
   soundOn = !soundOn;

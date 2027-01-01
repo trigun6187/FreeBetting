@@ -69,6 +69,17 @@
       </div>
       <div class="pk-result" id="pkResult" aria-hidden="true"></div>
 
+      <div class="pk-coach" id="coachPanel" data-tier="idle">
+        <div class="pk-coach-head">
+          <div class="pk-coach-label"><span class="pk-coach-kicker">Hand Coach</span><span class="pk-coach-tier" id="coachTier">Ready</span></div>
+          <button class="pk-coach-toggle" id="coachToggle" type="button" aria-pressed="true">On</button>
+        </div>
+        <div class="pk-coach-body" id="coachBody">
+          <strong id="coachTitle">Waiting for a hand.</strong>
+          <p id="coachText">Deal a hand and I will read your cards. I only use your cards and the board.</p>
+        </div>
+      </div>
+
       <p class="status-line"><span class="status-dot"></span><span id="pkStatus">Deal to start a hand.</span></p>
 
       <div class="control-deck">
