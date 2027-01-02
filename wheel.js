@@ -292,8 +292,9 @@ export class RouletteWheel {
     this.scene.fog = new THREE.FogExp2(0x040706, 0.028);
 
     this.camera = new THREE.PerspectiveCamera(31, 1, 0.1, 100);
-    this.camera.position.set(0, 5.6, 7.6);
+    this.camera.position.set(0, 4.8, 6.5);
     this.camera.lookAt(0, 0.25, 0);
+    this.cameraZoom = 0.85;
 
     this.renderer = new THREE.WebGLRenderer({
       canvas,
@@ -707,8 +708,10 @@ export class RouletteWheel {
   resize() {
     const width = this.canvas.clientWidth || 1;
     const height = this.canvas.clientHeight || 1;
+    const aspect = width / height;
+    this.cameraZoom = aspect > 3 ? 0.64 : 0.76;
     this.renderer.setSize(width, height, false);
-    this.camera.aspect = width / height;
+    this.camera.aspect = aspect;
     this.camera.updateProjectionMatrix();
   }
 
@@ -829,8 +832,8 @@ export class RouletteWheel {
       this.pointer.x += (this.pointer.tx - this.pointer.x) * 0.035;
       this.pointer.y += (this.pointer.ty - this.pointer.y) * 0.035;
       const camX = Math.sin(elapsed * 0.17) * 0.10 + this.pointer.x * 0.22;
-      const camY = 5.60 - this.pointer.y * 0.13 + Math.sin(elapsed * 0.22) * 0.035;
-      const camZ = 7.60 + Math.cos(elapsed * 0.13) * 0.09;
+      const camY = 5.60 * this.cameraZoom - this.pointer.y * 0.13 + Math.sin(elapsed * 0.22) * 0.035;
+      const camZ = 7.60 * this.cameraZoom + Math.cos(elapsed * 0.13) * 0.09;
       this.camera.position.x += (camX - this.camera.position.x) * 0.025;
       this.camera.position.y += (camY - this.camera.position.y) * 0.025;
       this.camera.position.z += (camZ - this.camera.position.z) * 0.025;

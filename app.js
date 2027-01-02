@@ -4,6 +4,18 @@ import { CasinoAudio } from './audio.js';
 const START_BANKROLL = 1000;
 const STORAGE_KEY = 'freebetting.v2';
 const CHIPS = [1, 5, 25, 100];
+const STRAIGHT_PAYOUT = 29;
+const MULTIPLIER_TABLE = [
+  [50, 39.2],
+  [100, 42.3],
+  [150, 5.0],
+  [200, 9.7],
+  [250, 0.6],
+  [300, 0.6],
+  [400, 0.6],
+  [500, 2.2],
+];
+const MULTIPLIER_TOTAL = MULTIPLIER_TABLE.reduce((sum, [, weight]) => sum + weight, 0);
 const RED_NUMBERS = new Set([
   1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36,
 ]);
@@ -30,6 +42,7 @@ const el = {
   hint: document.getElementById('consoleHint'),
   canvas: document.getElementById('wheelCanvas'),
   stage: document.querySelector('.stage'),
+  luckyStrip: document.getElementById('luckyStrip'),
 };
 
 function loadState() {
@@ -69,6 +82,7 @@ let lastBetList = Array.isArray(state.lastBetList) ? state.lastBetList : [];
 let lastSpinBets = Array.isArray(state.lastSpinBets) ? state.lastSpinBets : [];
 let spinning = false;
 let resultTimer = null;
+let currentLucky = new Map();
 
 function saveState() {
   try {
@@ -115,11 +129,71 @@ function colorLabel(result) {
   return color === 'green' ? 'GREEN' : color.toUpperCase();
 }
 
-function multiplierFor(key, result) {
+function weightedMultiplier() {
+  let roll = (randomIndex(10000) / 10000) * MULTIPLIER_TOTAL;
+  for (const [multiplier, weight] of MULTIPLIER_TABLE) {
+    roll -= weight;
+    if (roll < 0) return multiplier;
+  }
+  return MULTIPLIER_TABLE[MULTIPLIER_TABLE.length - 1][0];
+}
+
+function rollLuckyNumbers() {
+  const pool = [...WHEEL_NUMBERS];
+  const count = 1 + randomIndex(5);
+  const lucky = new Map();
+  for (let index = 0; index < count; index += 1) {
+    const pick = randomIndex(pool.length);
+    const [number] = pool.splice(pick, 1);
+    lucky.set(String(number), weightedMultiplier());
+  }
+  return lucky;
+}
+
+function clearLuckyNumbers() {
+  for (const cell of el.board.querySelectorAll('.bet-cell.lucky')) {
+    cell.classList.remove('lucky');
+    cell.querySelector('.lucky-badge')?.remove();
+    cell.removeAttribute('title');
+  }
+  if (el.luckyStrip) {
+    el.luckyStrip.hidden = true;
+    el.luckyStrip.textContent = '';
+  }
+}
+
+function renderLuckyNumbers(lucky) {
+  clearLuckyNumbers();
+  for (const [number, multiplier] of lucky.entries()) {
+    const cell = el.board.querySelector(`[data-bet="straight:${number}"]`);
+    if (!cell) continue;
+    cell.classList.add('lucky');
+    const badge = document.createElement('span');
+    badge.className = 'lucky-badge';
+    badge.textContent = `${multiplier}x`;
+    badge.setAttribute('aria-hidden', 'true');
+    cell.appendChild(badge);
+    cell.title = `${number} pays ${multiplier}x on a straight-up bet`;
+  }
+  if (el.luckyStrip && lucky.size) {
+    const text = [...lucky.entries()]
+      .sort(([a], [b]) => String(a).localeCompare(String(b)))
+      .map(([number, multiplier]) => `${number} ${multiplier}x`)
+      .join(' · ');
+    el.luckyStrip.textContent = `Lucky numbers: ${text}`;
+    el.luckyStrip.hidden = false;
+  }
+}
+
+function multiplierFor(key, result, lucky = currentLucky) {
   const [kind, arg] = key.split(':');
   const num = result === '0' || result === '00' ? null : Number(result);
 
-  if (kind === 'straight') return String(result) === String(arg) ? 35 : null;
+  if (kind === 'straight') {
+    if (String(result) !== String(arg)) return null;
+    const strike = lucky.get(String(result));
+    return strike ? strike - 1 : STRAIGHT_PAYOUT;
+  }
   if (kind === 'red') return num !== null && RED_NUMBERS.has(num) ? 1 : null;
   if (kind === 'black') return num !== null && !RED_NUMBERS.has(num) ? 1 : null;
   if (kind === 'odd') return num !== null && num % 2 === 1 ? 1 : null;
@@ -356,7 +430,7 @@ function setControlsDisabled(disabled) {
   el.spin.disabled = disabled || totalBet() === 0;
 }
 
-function showResult(result, net, totalReturn, totalStake) {
+function showResult(result, net, totalReturn, totalStake, strike = null) {
   const color = colorForNumber(result);
   const win = net >= 0;
   const amountText = win ? formatSigned(net) : `-${formatCurrency(Math.abs(net))}`;
@@ -367,12 +441,13 @@ function showResult(result, net, totalReturn, totalStake) {
       : totalReturn > 0
         ? 'PARTIAL RETURNS'
         : 'NO WIN';
+  const strikeMarkup = strike ? `<em class="result-strike">${strike}x MULTIPLIER</em>` : '';
 
   el.result.className = `result-overlay show ${color}`;
   el.result.innerHTML = `
     <span class="result-kicker">${colorLabel(result)} ${result}</span>
     <strong class="result-number">${result}</strong>
-    <span class="result-outcome ${win ? 'positive' : 'negative'}">${label} <b>${amountText}</b></span>
+    <span class="result-outcome ${win ? 'positive' : 'negative'}">${strikeMarkup}${label} <b>${amountText}</b></span>
   `;
   el.result.hidden = false;
   if (resultTimer) window.clearTimeout(resultTimer);
@@ -394,7 +469,15 @@ async function spin() {
   lastSpinBets = Array.from(stakes.entries()).map(([key, amount]) => ({ key, amount }));
   lastBetList = [];
   audio.ensure();
-  el.hint.textContent = 'Ball in play. Wheel is turning.';
+  const lucky = rollLuckyNumbers();
+  currentLucky = lucky;
+  renderLuckyNumbers(lucky);
+  const luckyNames = [...lucky.entries()]
+    .map(([number, multiplier]) => `${number} ${multiplier}x`)
+    .sort((a, b) => parseFloat(b.split(' ')[1]) - parseFloat(a.split(' ')[1]))
+    .join(', ');
+  el.hint.textContent = `Lucky numbers: ${luckyNames}. Ball in play. Wheel is turning.`;
+  audio.click();
   updateHud();
 
   const result = WHEEL_NUMBERS[randomIndex(WHEEL_NUMBERS.length)];
@@ -420,11 +503,12 @@ async function spin() {
 
   let totalReturn = 0;
   for (const [key, amount] of stakes.entries()) {
-    const multiplier = multiplierFor(key, outcome);
+    const multiplier = multiplierFor(key, outcome, lucky);
     if (multiplier !== null) {
       totalReturn += amount * (multiplier + 1);
     }
   }
+  const strike = stakes.has(`straight:${outcome}`) ? (lucky.get(String(outcome)) || null) : null;
   const net = totalReturn - totalStake;
   state.bankroll += totalReturn;
   state.history = [...state.history.slice(-11), outcome];
@@ -442,7 +526,7 @@ async function spin() {
   renderChips();
   renderHistory();
   updateHud();
-  showResult(outcome, net, totalReturn, totalStake);
+  showResult(outcome, net, totalReturn, totalStake, strike);
   el.hint.textContent = net > 0
     ? 'Winner paid. Place another bet or rebet.'
     : 'No payout. Place another bet or rebet.';
